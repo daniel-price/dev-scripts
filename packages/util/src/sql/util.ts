@@ -32,3 +32,53 @@ export function constructWhere(wheres?: Wheres): Bun.SQLQuery {
         )}`
     : sql``;
 }
+
+export function withWheres<T extends { wheres?: Wheres }>(
+  args: T,
+  wheres?: Wheres,
+): T & { wheres?: Wheres } {
+  return { ...args, wheres };
+}
+
+export function withTablePrefix<T extends { tablePrefix?: string }>(
+  args: T,
+  tablePrefix?: string,
+): T & { tablePrefix?: string } {
+  return { ...args, tablePrefix };
+}
+
+type Builder<Result, Helpers> = PromiseLike<Result> & {
+  [K in keyof Helpers]: Helpers[K] extends (
+    options: any,
+    ...args: infer Args
+  ) => any
+    ? (...args: Args) => Builder<Result, Helpers>
+    : never;
+};
+
+export function buildQuery<
+  Helpers extends Record<string, (options: any, ...args: any[]) => any>,
+  Result,
+  Options = Helpers extends Record<
+    string,
+    (options: infer O, ...args: any[]) => any
+  >
+    ? O
+    : never,
+>(
+  run: (options: Options) => Promise<Result>,
+  helpers: Helpers & { then?: never },
+  options = {} as Options,
+): Builder<Result, Helpers> {
+  const query: any = {
+    then: (onfulfilled: any, onrejected: any) =>
+      run(options).then(onfulfilled, onrejected),
+  };
+
+  for (const [name, apply] of Object.entries(helpers)) {
+    query[name] = (...args: any[]) =>
+      buildQuery(run, helpers, (apply as any)(options, ...args));
+  }
+
+  return query;
+}

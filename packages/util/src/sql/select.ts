@@ -1,11 +1,13 @@
 import * as R from "../runtypes";
-import { composeWithOptionQuery, WithOptionMethods } from "./query-builder";
 import {
+  buildQuery,
   CommonOptions,
   constructWhere,
   prefixedTableName,
   SQL,
   sql,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 type SelectResult<T> = {
@@ -16,24 +18,6 @@ type SelectResult<T> = {
 };
 
 type SelectOptions = CommonOptions;
-
-interface SelectQuery<T>
-  extends PromiseLike<SelectResult<T>>,
-    WithOptionMethods<SelectOptions, SelectQuery<T>> {}
-
-export function select<T>(
-  client: SQL,
-  table: string,
-  runtype: R.Runtype.Core<T>,
-  options: Partial<SelectOptions> = {},
-): SelectQuery<T> {
-  return composeWithOptionQuery(
-    () => selectInternal(client, table, runtype, options),
-    ["tablePrefix", "wheres"],
-    options,
-    (next) => select(client, table, runtype, next),
-  );
-}
 
 async function selectInternal<T>(
   client: SQL,
@@ -75,5 +59,16 @@ ${constructWhere(options.wheres)}
       lastInsertRowid: R.Nullable(R.Number),
     }),
     result,
+  );
+}
+
+export function select<T>(
+  client: SQL,
+  table: string,
+  runtype: R.Runtype.Core<T>,
+) {
+  return buildQuery(
+    (opts) => selectInternal(client, table, runtype, opts),
+    { withTablePrefix, withWheres },
   );
 }
