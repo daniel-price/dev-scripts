@@ -1,3 +1,5 @@
+import util from "util";
+
 import * as Terminal from "../../terminal";
 import type { ErrorFormatter, LoggedError } from "../types";
 
@@ -9,9 +11,17 @@ function indent(text: string, spaces: number): string {
     .join("\n");
 }
 
+function formatUnknownValue(value: unknown): string {
+  return indent(util.inspect(value, { depth: null, colors: false }), 2);
+}
+
 function formatCauseMessage(cause: LoggedError): string {
   const message = cause.message.trim();
-  return message.startsWith("Error:") ? message : `Error: ${message}`;
+  const base = message.startsWith("Error:") ? message : `Error: ${message}`;
+  if (cause.unknownValue === undefined) {
+    return base;
+  }
+  return `${base}\n${formatUnknownValue(cause.unknownValue)}`;
 }
 
 export class PrettyErrorFormatter implements ErrorFormatter {
@@ -39,8 +49,14 @@ export class PrettyErrorFormatter implements ErrorFormatter {
       );
     }
 
-    if (error.cause) {
-      parts.push("", "caused by:", formatCauseMessage(error.cause));
+    if (error.unknownValue !== undefined && !showDomainMessage) {
+      parts.push("", formatUnknownValue(error.unknownValue));
+    }
+
+    let cause = error.cause;
+    while (cause) {
+      parts.push("", "caused by:", formatCauseMessage(cause));
+      cause = cause.cause;
     }
 
     if (error.stack && error.stack.length > 0) {
