@@ -1,11 +1,70 @@
-# Versioned dependencies with optional local links
+# Using dev-scripts from a private workspace
 
-This public repository contains only the reusable `@daniel-price/util`, `@daniel-price/aws`, and
-`@daniel-price/scripts` packages. Store any private consumers in a **separate repository**
-with its own workspace and lockfile. Dependencies point **from private to public**,
-never the other way around.
+Keep the two Git repositories side by side. For example, use
+`~/code/dev-scripts` and `~/code/private-scripts`. Each owns its workspace,
+dependencies and lockfile. Only the private checkout needs configuration.
 
-## Reproducible installs and releases
+## Link local source
+
+In `private-scripts/pnpm-workspace.yaml`, resolve shared dependencies relative
+to the private workspace root. This lets all private packages use the same
+checkout without editing each manifest when the public checkout moves.
+
+```yaml
+packages:
+  - "packages/*"
+
+overrides:
+  "@daniel-price/util": "link:../dev-scripts/packages/util"
+  "@daniel-price/aws": "link:../dev-scripts/packages/aws"
+  "@daniel-price/scripts": "link:../dev-scripts/packages/scripts"
+```
+
+Declare each dependency where it is imported. For example, in
+`private-scripts/packages/private-scripts/package.json` use the following
+if the other private package is named `@example/private-util`.
+
+```json
+{
+  "name": "@example/private-scripts",
+  "private": true,
+  "dependencies": {
+    "@example/private-util": "workspace:*",
+    "@daniel-price/util": "0.0.1",
+    "@daniel-price/aws": "0.0.1"
+  }
+}
+```
+
+The overrides replace the shared package versions with local links at install
+time. They also handle existing `workspace:*` references to these shared packages.
+Private packages still resolve each other through their own workspace.
+
+From the directory containing both checkouts, install dependencies for each.
+
+```sh
+(cd dev-scripts && mise install && pnpm install --frozen-lockfile)
+(cd private-scripts && pnpm install)
+```
+
+Commit the resulting private lockfile in the private repository. Bun reads
+the linked TypeScript directly on each run. Restart long-running scripts to
+pick up edits. Reinstall in the relevant checkout when dependencies change.
+
+## CI with local links
+
+Check out both repositories into sibling directories, naming the public one
+`dev-scripts`. Pin the public checkout to a reviewed commit SHA because the
+private lockfile records link paths only. Install the toolchain and run
+`pnpm install --frozen-lockfile` in each checkout, public first. Run the private
+tests from the private workspace. This setup needs no package publishing.
+
+## Optional registry releases
+
+To install without a sibling checkout, publish the shared packages first.
+Remove the local overrides, specify published versions for all shared
+dependencies and regenerate the private lockfile. Keep `workspace:*` for
+dependencies between private packages.
 
 Public packages declare their internal dependencies with `workspace:*`.
 pnpm resolves those as symlinks while developing this repository and converts
@@ -53,94 +112,3 @@ The current packages expose TypeScript files directly via `module: "index.ts"`.
 Published packages therefore target **Bun/TypeScript-aware consumers**, not
 plain Node.js without a TypeScript loader/build. Compiled JS and declaration
 files would be a separate release-format change.
-
-Nothing in this PR automatically publishes a package.
-
-## Example: separate private consumer
-
-Arrange two independent Git checkouts as siblings:
-
-```text
-code/
-├── dev-scripts/          # this public repository
-└── private-scripts/      # independently hosted private repository
-    ├── packages/
-    │   ├── private-util/
-    │   └── private-scripts/
-    ├── package.json
-    ├── pnpm-workspace.yaml
-    └── pnpm-lock.yaml
-```
-
-In the **private** repository's `pnpm-workspace.yaml`:
-
-```yaml
-packages:
-  - "packages/*"
-  # When present, these public packages are available for local linking.
-  - "../dev-scripts/packages/*"
-linkWorkspacePackages: true
-```
-
-In `packages/private-util/package.json` declare **published versions**,
-not `link:` paths:
-
-```json
-{
-  "name": "@example/private-util",
-  "private": true,
-  "dependencies": {
-    "@daniel-price/util": "0.0.1",
-    "@daniel-price/aws": "0.0.1"
-  }
-}
-```
-
-Those example versions must be **published** first for registry-only installs.
-Use ranges matching your actual releases; the local package version must
-satisfy its declared range for pnpm to link it.
-
-### Local source-link mode
-
-With both repositories checked out, run in the private repository:
-
-```sh
-pnpm install --no-lockfile
-```
-
-pnpm links matching `@daniel-price/*` workspace packages from the sibling checkout.
-Changes to their TypeScript source are picked up by Bun immediately; there
-is no publish/reinstall step for ordinary source edits.
-
-`--no-lockfile` is intentional: it neither reads nor rewrites the **private
-repository's registry-based lockfile**. The dependencies resolved locally
-may therefore differ from those pinned in CI. Run tests in both modes when
-a change is important.
-
-### Registry mode (CI and other users)
-
-**Generate and commit the private repository's lockfile in an environment
-without the sibling public checkout**, so all versioned `@daniel-price/*` dependencies
-resolve from the configured registry. Keep that lockfile under private Git.
-
-Then, in CI or another checkout without the public repository:
-
-```sh
-pnpm install --frozen-lockfile
-```
-
-No local source tree is needed. CI installs the published versions and fails
-if the lockfile is out of sync. GitHub Packages authentication is required even for public packages:
-configure the registry and a `read:packages` token using private CI secrets.
-Never commit credentials.
-
-### Switching back and forth
-
-For local testing against **published versions**, use a separate checkout
-without the sibling `dev-scripts` directory and run
-`pnpm install --frozen-lockfile`. This avoids accidentally resolving workspace
-links and validates the same package graph as CI.
-
-The public repository's workspace, lockfile and CI remain completely
-independent of the private checkout. Never add private packages, their
-dependencies, or private absolute paths to the public workspace or lockfile.
