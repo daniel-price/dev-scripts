@@ -61,8 +61,9 @@ async function doRequest<T>(
   if (!response.ok) {
     const text = await response.text();
     const { statusText, status } = response;
-    throw new Error(`${method} request failed`, {
-      cause: { status, statusText, fullUrl, requestParams, text },
+    const body = text.trim();
+    throw new Error(`${method} request failed: ${status} ${statusText}`, {
+      cause: new Error(body || `${status} ${statusText}`),
     });
   }
 
