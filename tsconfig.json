@@ -16,5 +16,6 @@
     "composite": true,
     "downlevelIteration": true,
     "allowSyntheticDefaultImports": true
-  }
+  },
+  "exclude": ["packages/dentally-scripts", "packages/dentally-util"]
 }
