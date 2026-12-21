@@ -31,10 +31,10 @@ pnpm check-types
 
 ## Packages
 
-| Package | Purpose |
-| --- | --- |
-| `@daniel-price/util` | Shared utilities |
-| `@daniel-price/aws` | AWS helpers (depends on `@daniel-price/util`) |
+| Package                 | Purpose                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `@daniel-price/util`    | Shared utilities                                                                  |
+| `@daniel-price/aws`     | AWS helpers (depends on `@daniel-price/util`)                                     |
 | `@daniel-price/scripts` | General-purpose scripts (depends on `@daniel-price/util` and `@daniel-price/aws`) |
 
 Internal dependencies use `workspace:*`. Locally, pnpm links package source

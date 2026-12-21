@@ -2,7 +2,7 @@ module.exports = exports = {
   parser: "@typescript-eslint/parser",
   parserOptions: {
     ecmaVersion: 2021,
-    project: "./tsconfig.json",
+    project: "./tsconfig.eslint.json",
   },
   extends: ["plugin:@typescript-eslint/recommended"],
   rules: {

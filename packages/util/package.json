@@ -1,7 +1,16 @@
 {
   "name": "@daniel-price/util",
   "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daniel-price/dev-scripts.git",
+    "directory": "packages/util"
+  },
   "module": "index.ts",
+  "files": [
+    "index.ts",
+    "src"
+  ],
   "dependencies": {
     "bun-promptx": "0.2.0",
     "copy-paste": "1.5.3",
@@ -16,15 +25,6 @@
     "@electric-sql/pglite-socket": "0.0.8",
     "@types/bun": "1.0.5",
     "@types/copy-paste": "1.1.33"
-  },
-  "files": [
-    "index.ts",
-    "src"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/daniel-price/dev-scripts.git",
-    "directory": "packages/util"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

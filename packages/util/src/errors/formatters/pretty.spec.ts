@@ -95,4 +95,74 @@ describe("PrettyErrorFormatter", () => {
       ].join("\n"),
     );
   });
+
+  it("formats nested Error causes", () => {
+    process.env.NO_COLOR = "1";
+
+    const output = prettyErrorFormatter.format({
+      context: "Error running script",
+      message: "POST request failed: 403 Forbidden",
+      name: "Error",
+      cause: {
+        message: '{"error":"Service account auth is limited to ingestion-api"}',
+        name: "Error",
+      },
+      stack: ["at doRequest (.../http.ts:64:15)"],
+    });
+
+    expect(output).toBe(
+      [
+        "[ERROR] Error running script",
+        "",
+        "caused by:",
+        "  POST request failed: 403 Forbidden",
+        "",
+        "caused by:",
+        'Error: {"error":"Service account auth is limited to ingestion-api"}',
+        "",
+        "  Stack:",
+        "    at doRequest (.../http.ts:64:15)",
+      ].join("\n"),
+    );
+  });
+
+  it("formats non-error causes with their unknownValue details", () => {
+    process.env.NO_COLOR = "1";
+
+    const output = prettyErrorFormatter.format({
+      context: "Error running script",
+      message: "POST request failed",
+      name: "Error",
+      cause: {
+        message: "Unknown error",
+        name: "NonErrorThrown",
+        unknownValue: {
+          status: 403,
+          statusText: "Forbidden",
+          text: '{"error":"permission_denied"}',
+        },
+      },
+      stack: ["at doRequest (.../http.ts:64:15)"],
+    });
+
+    expect(output).toBe(
+      [
+        "[ERROR] Error running script",
+        "",
+        "caused by:",
+        "  POST request failed",
+        "",
+        "caused by:",
+        "Error: Unknown error",
+        "  {",
+        "    status: 403,",
+        "    statusText: 'Forbidden',",
+        '    text: \'{"error":"permission_denied"}\'',
+        "  }",
+        "",
+        "  Stack:",
+        "    at doRequest (.../http.ts:64:15)",
+      ].join("\n"),
+    );
+  });
 });

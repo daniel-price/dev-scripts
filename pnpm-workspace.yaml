@@ -1,4 +1,6 @@
 packages:
-  - "packages/*"
+  - "packages/util"
+  - "packages/aws"
+  - "packages/scripts"
 
 linkWorkspacePackages: true

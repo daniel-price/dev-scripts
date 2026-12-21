@@ -37,6 +37,145 @@ export async function runScript<T>(
   return res;
 }
 
+/** Non-JQL Query API probe: top event names over the last 31 days. */
+export async function listTopEventNames(
+  bearerToken: string,
+  projectId: string,
+  limit = 20,
+): Promise<string[]> {
+  return await Http.get(
+    "https://eu.mixpanel.com/api/query/events/names",
+    R.Array(R.String),
+    {
+      queryParams: {
+        project_id: projectId,
+        type: "general",
+        limit: String(limit),
+      },
+      headers: {
+        Accept: "application/json",
+        authorization: `Basic ${bearerToken}`,
+      },
+    },
+  );
+}
+
+/** Top values for an event property. */
+export async function listTopEventPropertyValues(
+  bearerToken: string,
+  projectId: string,
+  eventName: string,
+  propertyName: string,
+  limit = 100,
+): Promise<string[]> {
+  return await Http.get(
+    "https://eu.mixpanel.com/api/query/events/properties/values",
+    R.Array(R.String),
+    {
+      queryParams: {
+        project_id: projectId,
+        event: eventName,
+        name: propertyName,
+        limit: String(limit),
+      },
+      headers: {
+        Accept: "application/json",
+        authorization: `Basic ${bearerToken}`,
+      },
+    },
+  );
+}
+
+const INSIGHTS_API_VERSION = "2026-10-23.beta";
+
+export type InsightsQueryRequest = {
+  metrics: Array<Record<string, unknown>>;
+  time: Record<string, unknown>;
+  filters?: Array<Record<string, unknown>>;
+  breakdowns?: Array<Record<string, unknown>>;
+};
+
+/** Custom Insights Query API (beta) — preferred replacement for JQL aggregations. */
+export async function queryInsights(
+  bearerToken: string,
+  projectId: string,
+  body: InsightsQueryRequest,
+): Promise<unknown> {
+  return await Http.post(
+    "https://eu.mixpanel.com/api/query/insights/query",
+    R.Unknown,
+    {
+      queryParams: {
+        project_id: projectId,
+      },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        authorization: `Basic ${bearerToken}`,
+        "Mixpanel-Version": INSIGHTS_API_VERSION,
+      },
+      body,
+    },
+  );
+}
+
+export type ExportedEvent = {
+  event: string;
+  properties: Record<string, unknown>;
+};
+
+type ExportEventsParams = {
+  fromDate: Date;
+  toDate: Date;
+  /** Mixpanel segmentation expression, e.g. `properties["source"] == "portal_v2"`. */
+  where?: string;
+  /** Event names to include. */
+  eventNames?: string[];
+};
+
+/**
+ * Raw Event Export API — one JSON object per line.
+ * Prefer this when Insights `$all_events` can't break down sparse properties.
+ */
+export async function exportEvents(
+  bearerToken: string,
+  projectId: string,
+  params: ExportEventsParams,
+): Promise<ExportedEvent[]> {
+  const text = await Http.get(
+    "https://data-eu.mixpanel.com/api/2.0/export",
+    R.String,
+    {
+      queryParams: {
+        project_id: projectId,
+        from_date: DateUtil.format(params.fromDate, "yyyy-MM-dd"),
+        to_date: DateUtil.format(params.toDate, "yyyy-MM-dd"),
+        time_in_ms: "true",
+        where: params.where,
+        event: params.eventNames
+          ? JSON.stringify(params.eventNames)
+          : undefined,
+      },
+      headers: {
+        Accept: "text/plain",
+        authorization: `Basic ${bearerToken}`,
+      },
+      responseAsText: true,
+    },
+  );
+
+  const eventRuntype = R.Object({
+    event: R.String,
+    properties: R.Record(R.String, R.Unknown),
+  });
+
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => R.assertType(eventRuntype, JSON.parse(line)));
+}
+
 export async function listEvents<T>(
   bearerToken: string,
   projectId: string,
