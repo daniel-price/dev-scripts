@@ -63,7 +63,10 @@ export async function createPgTestEnvironment(): Promise<PgTestEnvironment> {
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           await Promise.race([
-            promise.then(() => {}, () => {}),
+            promise.then(
+              () => {},
+              () => {},
+            ),
             new Promise<void>((resolve) => {
               timer = setTimeout(resolve, 250);
             }),
@@ -76,7 +79,6 @@ export async function createPgTestEnvironment(): Promise<PgTestEnvironment> {
       await settle(client.end({ timeout: 1 }));
       await settle(socket.stop());
       await settle(db.close());
-
     },
   };
 }

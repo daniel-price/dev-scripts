@@ -1,4 +1,11 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "bun:test";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -8,7 +15,9 @@ import * as FileUtil from "./file";
 import * as R from "./runtypes";
 
 describe("File", () => {
-  const directory = `${fs.mkdtempSync(path.join(os.tmpdir(), "dev-scripts-tests-"))}${path.sep}`;
+  const directory = `${fs.mkdtempSync(
+    path.join(os.tmpdir(), "dev-scripts-tests-"),
+  )}${path.sep}`;
   let fileName: string;
   beforeEach(() => {
     fileName = `${uuidv4()}.test`;
