@@ -45,11 +45,6 @@ references into versioned dependencies.
 repository deliberately does not include private workspace packages or their
 dependency graph in its lockfile.
 
-See [Versioned dependencies with optional local links](docs/versioned-private-consumers.md)
-for a complete example of a private repository using local symlinks during
-development and published versioned packages in CI.
-
-> Publishing is not automatic. The current packages expose TypeScript for Bun
-> consumers; before publishing, audit their contents and use the GitHub Packages
-> registry under your GitHub account. Installing published packages requires
-> GitHub Packages authentication even when packages are public.
+See [Using dev-scripts from a private workspace](docs/versioned-private-consumers.md)
+for local pnpm links, a two-checkout CI setup and optional registry releases.
+Local links pick up source edits on the next Bun run without publishing.
