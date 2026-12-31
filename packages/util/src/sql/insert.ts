@@ -1,4 +1,4 @@
-import { defineQueryWithOptions } from "../query-builder";
+import { defineQuery } from "../query-builder";
 import {
   CommonOptions,
   prefixedTableName,
@@ -13,14 +13,19 @@ async function insertInternal<T>(
   client: SQL,
   table: string,
   items: Array<T>,
+  ...unexpected: never[]
 ): Promise<void> {
+  if (unexpected.length) {
+    throw new TypeError(
+      "Sql.insert no longer accepts trailing options; use chained helpers.",
+    );
+  }
   await client`
 INSERT INTO ${sql(prefixedTableName(table, options))}
 ${sql(items)}`;
 }
 
-export const insert = defineQueryWithOptions(
-  insertInternal,
-  { withTablePrefix, withWheres },
-  3,
-);
+export const insert = defineQuery(insertInternal, {
+  withTablePrefix,
+  withWheres,
+});

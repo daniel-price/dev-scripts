@@ -83,8 +83,11 @@ by calling their generated setter without an argument.
 
 Use `defineQuery(run, helpers)` for a standalone operation and
 `buildQuery(run, helpers, initialOptions)` when you already have bound
-positional arguments. For existing APIs with trailing initial options,
-`defineQueryWithOptions(run, helpers, positionalArgumentCount)` preserves
-that signature without guessing which object is the initial options.
+positional arguments.
+
+**Breaking change:** SQL `insert` and `deleteAll` no longer accept a trailing
+options object. Set options through chained helpers instead, for example
+`deleteAll(client, table).withTablePrefix("prefix").withWheres({ id: 1 })`.
+Obsolete trailing arguments are rejected before a query is sent.
 
 Chaining creates a new builder, and each await runs the operation again.

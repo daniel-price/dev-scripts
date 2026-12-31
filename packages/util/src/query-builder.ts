@@ -107,29 +107,3 @@ export function optionHelpers<Options extends object>(): <
       ]),
     ) as unknown as OptionHelpers<Options, (typeof keys)[number]>;
 }
-
-/**
- * Compatibility adapter for operations with a trailing initial options object.
- * Use with fixed-arity implementations. Supply the number of positional slots
- * explicitly; callers must pass all slots (undefined for optional ones).
- */
-export function defineQueryWithOptions<
-  Helpers extends HelpersMap,
-  Args extends unknown[],
-  Result,
->(
-  run: (
-    options: NoInfer<ExtractOptions<Helpers>>,
-    ...args: Args
-  ) => Promise<Result>,
-  helpers: Helpers & { then?: never },
-  argumentCount: Args["length"],
-): (
-  ...args: [...Args, options?: ExtractOptions<Helpers>]
-) => Builder<Result, Helpers> {
-  return (...args) => {
-    const positional = args.slice(0, argumentCount) as Args;
-    const options = args[argumentCount] as ExtractOptions<Helpers> | undefined;
-    return buildQuery((opts) => run(opts, ...positional), helpers, options);
-  };
-}

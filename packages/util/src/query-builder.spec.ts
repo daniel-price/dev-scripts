@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import {
   buildQuery,
   defineQuery,
-  defineQueryWithOptions,
   ExtractOptions,
   optionHelpers,
 } from "./query-builder";
@@ -205,8 +204,8 @@ describe("optionHelpers", () => {
   });
 });
 
-describe("defineQueryWithOptions", () => {
-  it("separates positional objects from initial options and preserves generic results", async () => {
+describe("defineQuery positional objects", () => {
+  it("does not interpret positional objects as options", async () => {
     const inspect = async <T>(
       options: ExtractOptions<typeof helpers>,
       item: T,
@@ -215,23 +214,20 @@ describe("defineQueryWithOptions", () => {
       options,
     });
 
-    const read = defineQueryWithOptions(inspect, helpers, 1);
+    const read = defineQuery(inspect, helpers);
     const item = { limit: 99 };
 
     expect(await read(item)).toEqual({ item, options: {} });
-    expect(await read(item, undefined)).toEqual({ item, options: {} });
-    expect(await read(item, { limit: 2 }).withRange(1, 4)).toEqual({
+    expect(await read(item).withLimit(2).withRange(1, 4)).toEqual({
       item,
       options: { limit: 2, range: [1, 4] },
     });
-    const result = await read<string>("file", { limit: 3 });
+    const result = await read<string>("file").withLimit(3);
     expect(result.item).toBe("file");
 
     const _typechecks = (): void => {
-      // @ts-expect-error incorrect positional argument count
-      void defineQueryWithOptions(inspect, helpers, 2);
-      // @ts-expect-error unknown initial option
-      void read(item, { missing: true });
+      // @ts-expect-error trailing options are not part of the signature
+      void read(item, { limit: 2 });
       // @ts-expect-error preserve explicit generic inference
       void read<string>(item);
     };

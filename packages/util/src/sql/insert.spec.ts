@@ -4,6 +4,7 @@ import {
   beforeAll,
   beforeEach,
   describe,
+  expect,
   it,
 } from "bun:test";
 
@@ -67,20 +68,31 @@ describe("Sql.insert", () => {
     expectParamStatements(statements, [[1, "name_1", 10]]);
   });
 
-  it("preserves the explicit generic and trailing initial options", async () => {
+  it("preserves the explicit generic with chained options", async () => {
     const bare = table.slice("insert_".length);
-    await insert<{ id: number; name: string; age: number }>(
-      env.client,
-      bare,
-      [{ id: 1, name: "name_1", age: 10 }],
-      { tablePrefix: "insert" },
-    );
+    await insert<{ id: number; name: string; age: number }>(env.client, bare, [
+      { id: 1, name: "name_1", age: 10 },
+    ]).withTablePrefix("insert");
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
       `INSERT INTO "${table}" ("id", "name", "age") VALUES($1, $2, $3)`,
     ]);
     expectParamStatements(statements, [[1, "name_1", 10]]);
+  });
+
+  it("rejects obsolete trailing options before issuing a query", async () => {
+    const query = insert(
+      env.client,
+      table,
+      [{ id: 1, name: "name_1", age: 10 }],
+      // @ts-expect-error old positional options are no longer supported; simulate a JS caller
+      { tablePrefix: "insert" },
+    );
+    await expect(Promise.resolve(query)).rejects.toThrow(
+      "no longer accepts trailing options",
+    );
+    expect(env.flushStatements()).toEqual([]);
   });
 
   it("parameterizes a multi-row insert with one flat bind param list", async () => {
