@@ -55,13 +55,6 @@ export function buildQuery<Helpers extends HelpersMap, Result>(
   return query as Builder<Result, Helpers>;
 }
 
-type QueryFactory<Helpers extends HelpersMap> = <
-  Args extends unknown[],
-  Result,
->(
-  run: (options: ExtractOptions<Helpers>, ...args: Args) => Promise<Result>,
-) => (...args: Args) => Builder<Result, Helpers>;
-
 /** Define a lazy operation from an options-first implementation. */
 export function defineQuery<
   Helpers extends HelpersMap,
@@ -75,13 +68,6 @@ export function defineQuery<
   helpers: Helpers & { then?: never },
 ): (...args: Args) => Builder<Result, Helpers> {
   return (...args) => buildQuery((options) => run(options, ...args), helpers);
-}
-
-/** Bind shared helpers once, then define multiple operations with them. */
-export function createQueryFactory<Helpers extends HelpersMap>(
-  helpers: Helpers & { then?: never },
-): QueryFactory<Helpers> {
-  return (run) => defineQuery(run, helpers);
 }
 
 type OptionKeys<Options> = {

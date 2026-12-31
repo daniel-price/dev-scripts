@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 
 import {
   buildQuery,
-  createQueryFactory,
   defineQuery,
   defineQueryWithOptions,
   ExtractOptions,
@@ -115,39 +114,38 @@ describe("defineQuery", () => {
     ): Promise<T> => item;
 
     const direct = defineQuery(identity, helpers);
-    const fromFactory = createQueryFactory(helpers)(identity);
 
     const text: string = await direct("a").withLimit(3);
-    const value: number = await fromFactory<number>(42).withRange(1, 2);
+    const value: number = await direct<number>(42).withRange(1, 2);
     expect(text).toBe("a");
     expect(value).toBe(42);
 
     const _typechecks = (): void => {
       // @ts-expect-error the result is a number, not a string
-      const invalid: PromiseLike<string> = fromFactory(42);
-      void invalid;
-      // @ts-expect-error direct builders also retain generic result types
       const invalidDirect: PromiseLike<string> = direct(42);
       void invalidDirect;
       // @ts-expect-error positional argument required
       void direct();
       // @ts-expect-error explicit generic argument must match
-      void fromFactory<string>(42);
+      void direct<string>(42);
     };
     void _typechecks;
   });
 
   it("reuses helpers across operations with different signatures", async () => {
-    const define = createQueryFactory(helpers);
-    const count = define(
+    const count = defineQuery(
       async (options, values: string[]) =>
         values.slice(0, options.limit).length,
+      { withLimit: helpers.withLimit },
     );
-    const range = define(async (options, start: number, end: number) => ({
-      start,
-      end,
-      range: options.range,
-    }));
+    const range = defineQuery(
+      async (options, start: number, end: number) => ({
+        start,
+        end,
+        range: options.range,
+      }),
+      { withRange: helpers.withRange },
+    );
 
     expect(await count(["a", "b"]).withLimit(1)).toBe(1);
     expect(await range(3, 4).withRange(1, 2)).toEqual({
@@ -155,6 +153,13 @@ describe("defineQuery", () => {
       end: 4,
       range: [1, 2],
     });
+    const _typechecks = (): void => {
+      // @ts-expect-error count exposes only its declared helper
+      void count(["a"]).withRange(1, 2);
+      // @ts-expect-error range exposes only its declared helper
+      void range(3, 4).withLimit(1);
+    };
+    void _typechecks;
   });
 });
 
@@ -166,10 +171,9 @@ describe("optionHelpers", () => {
   };
   const generated = optionHelpers<Options>()("limit", "format");
   const allHelpers = { ...generated, withRange: helpers.withRange };
-  const define = createQueryFactory(allHelpers);
 
   it("generates chainable setters and supports custom helpers", async () => {
-    const read = define(async (options) => options);
+    const read = defineQuery(async (options) => options, allHelpers);
     const base = read().withLimit(2);
     const chain = base.withFormat("json").withRange(3, 4);
     expect(await chain).toEqual({ limit: 2, format: "json", range: [3, 4] });
@@ -182,7 +186,7 @@ describe("optionHelpers", () => {
   });
 
   it("types selected keys and optional/required setter arguments", () => {
-    const query = define(async (options) => options)();
+    const query = defineQuery(async (options) => options, allHelpers)();
     const _typechecks = (): void => {
       void query.withLimit();
       void query.withFormat("text");

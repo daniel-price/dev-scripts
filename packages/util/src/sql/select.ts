@@ -1,11 +1,13 @@
+import { defineQuery } from "../query-builder";
 import * as R from "../runtypes";
 import {
   CommonOptions,
   constructWhere,
-  defineTableQuery,
   prefixedTableName,
   SQL,
   sql,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 type SelectResult<T> = {
@@ -58,4 +60,7 @@ ${constructWhere(options.wheres)}
   );
 }
 
-export const select = defineTableQuery(selectInternal);
+export const select = defineQuery(selectInternal, {
+  withTablePrefix,
+  withWheres,
+});

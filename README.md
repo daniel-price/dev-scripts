@@ -61,20 +61,19 @@ Local links pick up source edits on the next Bun run without publishing.
 
 Use `QueryBuilder.defineQuery` to turn an options-first async implementation
 into a lazy, awaitable operation without repeating its arguments or result type.
-Use `createQueryFactory` when multiple operations share the same helpers.
+Declare each operation’s supported helpers directly at the call site.
 
 ```ts
 import { QueryBuilder } from "@daniel-price/util";
 
 type Options = { limit?: number };
-const helpers = QueryBuilder.optionHelpers<Options>()("limit");
-const define = QueryBuilder.createQueryFactory(helpers);
+const { withLimit } = QueryBuilder.optionHelpers<Options>()("limit");
 
 async function listInternal<T>(options: Options, items: T[]): Promise<T[]> {
   return items.slice(0, options.limit);
 }
 
-const list = define(listInternal);
+const list = QueryBuilder.defineQuery(listInternal, { withLimit });
 const result = await list(["a", "b", "c"]).withLimit(2); // string[]
 ```
 

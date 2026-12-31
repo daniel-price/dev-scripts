@@ -6,7 +6,8 @@ import {
   prefixedTableName,
   SQL,
   sql,
-  tableQueryHelpers,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 async function deleteInternal(
@@ -22,6 +23,6 @@ ${constructWhere(options.wheres)}`;
 
 export const deleteAll = defineQueryWithOptions(
   deleteInternal,
-  tableQueryHelpers,
+  { withTablePrefix, withWheres },
   2,
 );

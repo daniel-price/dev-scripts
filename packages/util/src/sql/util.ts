@@ -1,6 +1,6 @@
 import { SQL, sql } from "bun";
 
-import { createQueryFactory, optionHelpers } from "../query-builder";
+import { optionHelpers } from "../query-builder";
 import * as R from "../runtypes";
 
 export { SQL, sql };
@@ -34,9 +34,7 @@ export function constructWhere(wheres?: Wheres): Bun.SQLQuery {
     : sql``;
 }
 
-export const tableQueryHelpers = optionHelpers<CommonOptions>()(
+export const { withTablePrefix, withWheres } = optionHelpers<CommonOptions>()(
   "tablePrefix",
   "wheres",
 );
-
-export const defineTableQuery = createQueryFactory(tableQueryHelpers);

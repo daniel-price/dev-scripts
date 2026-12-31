@@ -1,10 +1,12 @@
+import { defineQuery } from "../query-builder";
 import {
   CommonOptions,
   constructWhere,
-  defineTableQuery,
   prefixedTableName,
   SQL,
   sql,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 async function updateInternal(
@@ -23,4 +25,7 @@ SET ${setClause}
 ${constructWhere(options.wheres)}`;
 }
 
-export const update = defineTableQuery(updateInternal);
+export const update = defineQuery(updateInternal, {
+  withTablePrefix,
+  withWheres,
+});

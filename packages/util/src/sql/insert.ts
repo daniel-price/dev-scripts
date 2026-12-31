@@ -4,7 +4,8 @@ import {
   prefixedTableName,
   SQL,
   sql,
-  tableQueryHelpers,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 async function insertInternal<T>(
@@ -20,6 +21,6 @@ ${sql(items)}`;
 
 export const insert = defineQueryWithOptions(
   insertInternal,
-  tableQueryHelpers,
+  { withTablePrefix, withWheres },
   3,
 );
