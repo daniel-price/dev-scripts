@@ -8,7 +8,7 @@ const defaultEnv: {
 
 export type ScriptEnv = Record<string, RequiredValidatorSpec<unknown>>;
 
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+// oxlint-disable-next-line typescript/explicit-function-return-type
 export function getCleanedEnv<T extends ScriptEnv>(optionalEnv?: T) {
   return cleanEnv(process.env, { ...defaultEnv, ...(optionalEnv || {}) });
 }

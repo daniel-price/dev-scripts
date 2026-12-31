@@ -29,7 +29,7 @@ SET ${setClause}
 ${constructWhere(options.wheres)}`;
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+// oxlint-disable-next-line typescript/explicit-function-return-type
 export function update(
   ...[client, table, set]: ParamsWithoutFirst<typeof updateInternal>
 ) {

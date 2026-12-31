@@ -6,7 +6,7 @@ export function stringify(obj: string | object, prettyPrint = true): string {
     if (typeof obj === "string") return obj;
     if (prettyPrint) return JSON.stringify(obj, replacer, 2);
     return JSON.stringify(obj);
-  } catch (e) {
+  } catch {
     Logger.error("Unable to stringify json", obj);
     return "--NULL--";
   }

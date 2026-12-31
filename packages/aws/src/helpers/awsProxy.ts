@@ -9,7 +9,7 @@ export function awsProxy<T extends object>(obj: T): T {
       const value = Reflect.get(target, prop, receiver);
       if (prop === "send" && typeof value === "function") {
         return new Proxy(value, {
-          // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+          // oxlint-disable-next-line typescript/explicit-function-return-type
           async apply(targetMethod, thisArg, argArray) {
             const command = argArray[0].constructor.name;
             const params = argArray[0].input;

@@ -1,3 +1,4 @@
+import fs from "fs";
 import {
   DeleteFunctionCommand,
   FunctionConfiguration,
@@ -12,7 +13,6 @@ import {
 } from "@aws-sdk/client-lambda";
 import { Json } from "@daniel-price/util";
 import { confirmChangeItems } from "@daniel-price/util/src/change-items";
-import fs from "fs";
 
 import { yieldAll } from "../helpers/aws";
 import { regionalAwsClient } from "../helpers/regionalAwsClient";

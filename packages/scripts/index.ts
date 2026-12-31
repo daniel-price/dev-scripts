@@ -1,5 +1,5 @@
-import { Logger, Prompt } from "@daniel-price/util";
 import fs from "fs";
+import { Logger, Prompt } from "@daniel-price/util";
 import mri from "mri";
 
 import { buildMriOptions, parseArgs, pickSchemaArgs } from "./src/args";

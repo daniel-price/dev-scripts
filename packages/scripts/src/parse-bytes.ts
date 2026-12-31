@@ -1,5 +1,5 @@
 import { Json, Logger, R, Util } from "@daniel-price/util";
-import prettier from "prettier";
+import { format } from "oxfmt";
 
 import { clipboard } from "./args";
 import { defineScript } from "./script";
@@ -31,7 +31,10 @@ export default defineScript({
 
 async function formatGraphQl(str: string): Promise<string> {
   try {
-    return await prettier.format(str, { parser: "graphql" });
+    const { code, errors } = await format("clipboard.graphql", str, {
+      printWidth: 80,
+    });
+    return errors.length === 0 ? code : str;
   } catch {
     return str;
   }

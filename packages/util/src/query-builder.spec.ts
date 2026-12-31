@@ -61,7 +61,7 @@ describe("buildQuery", () => {
       throw error;
     }, helpers);
 
-    expect(Promise.resolve(query)).rejects.toBe(error);
+    await expect(Promise.resolve(query)).rejects.toBe(error);
     expect(await query.then(null, (reason) => reason)).toBe(error);
   });
 

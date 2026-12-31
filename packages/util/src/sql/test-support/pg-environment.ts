@@ -24,11 +24,13 @@ export async function createPgTestEnvironment(): Promise<PgTestEnvironment> {
   const db = (await PGlite.create()) as unknown as CapturingPGlite;
   db._statements = [];
 
-  const originalFn = db.execProtocolRaw.bind(db);
-  db.execProtocolRaw = (buf: Uint8Array): Promise<Uint8Array> => {
+  const originalFn = db.execProtocolRawStream.bind(db);
+  db.execProtocolRawStream = (
+    ...[buf, options]: Parameters<typeof originalFn>
+  ): Promise<void> => {
     const message = parsePgMessage(buf);
     if (message) db._statements.push(message);
-    return originalFn(buf);
+    return originalFn(buf, options);
   };
 
   const socket = new PGLiteSocketServer({

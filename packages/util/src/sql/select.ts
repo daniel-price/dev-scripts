@@ -62,6 +62,6 @@ ${constructWhere(options.wheres)}
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+// oxlint-disable-next-line typescript/explicit-function-return-type
 export const select = <T>(...args: SelectArgs<T>) =>
   buildQuery((options) => selectInternal(options, ...args), withs);

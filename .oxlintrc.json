@@ -1,0 +1,73 @@
+{
+  "options": {
+    "typeAware": true
+  },
+  "plugins": ["typescript", "import"],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "eslint/no-var": [2],
+    "eslint/prefer-const": [
+      2,
+      {
+        "destructuring": "any",
+        "ignoreReadBeforeAssign": false
+      }
+    ],
+    "eslint/prefer-rest-params": [2],
+    "eslint/prefer-spread": [2],
+    "typescript/ban-ts-comment": [2],
+    "eslint/no-array-constructor": [2],
+    "typescript/no-duplicate-enum-values": [2],
+    "typescript/no-empty-object-type": [2],
+    "typescript/no-explicit-any": [2],
+    "typescript/no-extra-non-null-assertion": [2],
+    "typescript/no-misused-new": [2],
+    "typescript/no-namespace": [2],
+    "typescript/no-non-null-asserted-optional-chain": [2],
+    "typescript/no-require-imports": [2],
+    "typescript/no-this-alias": [2],
+    "typescript/no-unnecessary-type-constraint": [2],
+    "typescript/no-unsafe-declaration-merging": [2],
+    "typescript/no-unsafe-function-type": [2],
+    "eslint/no-unused-expressions": [
+      2,
+      {
+        "allowShortCircuit": false,
+        "allowTaggedTemplates": false,
+        "allowTernary": false
+      }
+    ],
+    "eslint/no-unused-vars": [
+      2,
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-wrapper-object-types": [2],
+    "typescript/prefer-as-const": [2],
+    "typescript/prefer-namespace-keyword": [2],
+    "typescript/triple-slash-reference": [2],
+    "typescript/explicit-function-return-type": [1],
+    "eslint/no-console": [2, {}],
+    "import/first": [2],
+    "import/newline-after-import": [2],
+    "import/no-duplicates": [2],
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "checkThenables": true
+      }
+    ],
+    "typescript/no-misused-promises": [2]
+  },
+  "ignorePatterns": [
+    "**/.*",
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/dentally-*"
+  ]
+}

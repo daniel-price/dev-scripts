@@ -14,7 +14,7 @@ type DeleteOptions = CommonOptions;
 
 const withs = { withTablePrefix, withWheres };
 
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+// oxlint-disable-next-line typescript/explicit-function-return-type
 export function deleteAll(
   client: SQL,
   table: string,

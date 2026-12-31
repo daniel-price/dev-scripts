@@ -1,8 +1,6 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-bun check-types
-bun lint
-bun format
-bun check-dependencies
-bun test
+set -e
+pnpm check-types
+pnpm lint
+pnpm check-format
+pnpm check-dependencies
+pnpm test

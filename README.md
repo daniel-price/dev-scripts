@@ -22,12 +22,20 @@ Run the general scripts:
 bun run packages/scripts/index.ts
 ```
 
-Run tests and type checking:
+Type checking uses TypeScript 7. Oxlint checks types and thenables, including
+lazy query builders. Oxfmt formats source and clipboard GraphQL.
+
+Run the same checks as CI:
 
 ```sh
 pnpm test
 pnpm check-types
+pnpm lint
+pnpm check-format
+pnpm check-dependencies
 ```
+
+Run `pnpm format` to fix formatting.
 
 ## Packages
 
