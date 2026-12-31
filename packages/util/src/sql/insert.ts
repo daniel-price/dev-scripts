@@ -1,23 +1,28 @@
-import { composeWithOptionQuery, WithOptionMethods } from "./query-builder";
-import { CommonOptions, prefixedTableName, SQL, sql } from "./util";
+import { buildQuery } from "../query-builder";
+import {
+  CommonOptions,
+  prefixedTableName,
+  SQL,
+  sql,
+  withTablePrefix,
+  withWheres,
+} from "./util";
 
 type InsertOptions = CommonOptions;
 
-interface InsertQuery<T>
-  extends PromiseLike<void>,
-    WithOptionMethods<InsertOptions, InsertQuery<T>> {}
+const withs = { withTablePrefix, withWheres };
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function insert<T>(
   client: SQL,
   table: string,
   items: Array<T>,
   options: Partial<InsertOptions> = {},
-): InsertQuery<T> {
-  return composeWithOptionQuery(
-    () => insertInternal(client, table, items, options),
-    ["tablePrefix", "wheres"],
+) {
+  return buildQuery(
+    (opts) => insertInternal(client, table, items, opts),
+    withs,
     options,
-    (next) => insert(client, table, items, next),
   );
 }
 

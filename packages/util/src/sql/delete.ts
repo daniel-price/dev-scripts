@@ -1,29 +1,29 @@
 import * as Logger from "../logger";
-import { composeWithOptionQuery, WithOptionMethods } from "./query-builder";
+import { buildQuery } from "../query-builder";
 import {
   CommonOptions,
   constructWhere,
   prefixedTableName,
   SQL,
   sql,
+  withTablePrefix,
+  withWheres,
 } from "./util";
 
 type DeleteOptions = CommonOptions;
 
-interface DeleteQuery
-  extends PromiseLike<void>,
-    WithOptionMethods<DeleteOptions, DeleteQuery> {}
+const withs = { withTablePrefix, withWheres };
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function deleteAll(
   client: SQL,
   table: string,
   options: Partial<DeleteOptions> = {},
-): DeleteQuery {
-  return composeWithOptionQuery(
-    () => deleteInternal(client, table, options),
-    ["tablePrefix", "wheres"],
+) {
+  return buildQuery(
+    (opts) => deleteInternal(client, table, opts),
+    withs,
     options,
-    (next) => deleteAll(client, table, next),
   );
 }
 

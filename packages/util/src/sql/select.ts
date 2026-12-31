@@ -1,8 +1,7 @@
+import { buildQuery, ExtractOptions } from "../query-builder";
 import * as R from "../runtypes";
 import {
-  buildQuery,
   constructWhere,
-  ExtractOptions,
   prefixedTableName,
   SQL,
   sql,

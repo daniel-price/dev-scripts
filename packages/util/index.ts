@@ -29,6 +29,7 @@ export * as NewRelic from "./src/new-relic";
 export * as ObjectUtil from "./src/object";
 export * as Paginate from "./src/paginate";
 export * as Prompt from "./src/prompt";
+export * as QueryBuilder from "./src/query-builder";
 export * as Random from "./src/random";
 export * from "./src/retry";
 export { TypeValidationError } from "./src/runtypes";
