@@ -1,7 +1,6 @@
-import { defineQuery } from "../query-builder";
+import { defineQuery, ExtractOptions } from "../query-builder";
 import * as R from "../runtypes";
 import {
-  CommonOptions,
   constructWhere,
   prefixedTableName,
   SQL,
@@ -17,50 +16,50 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-async function selectInternal<T>(
-  options: CommonOptions,
-  client: SQL,
-  table: string,
-  runtype: R.Runtype.Core<T>,
-): Promise<SelectResult<T>> {
-  const rawResult: unknown = await client`
+const helpers = { withTablePrefix, withWheres };
+
+export const select = defineQuery(
+  helpers,
+  async <T>(
+    options: ExtractOptions<typeof helpers>,
+    client: SQL,
+    table: string,
+    runtype: R.Runtype.Core<T>,
+  ): Promise<SelectResult<T>> => {
+    const rawResult: unknown = await client`
 SELECT *
 FROM ${sql(prefixedTableName(table, options))}
 ${constructWhere(options.wheres)}
 `;
 
-  const isExpectedShape =
-    rawResult &&
-    Array.isArray(rawResult) &&
-    "count" in rawResult &&
-    "affectedRows" in rawResult &&
-    "lastInsertRowid" in rawResult;
+    const isExpectedShape =
+      rawResult &&
+      Array.isArray(rawResult) &&
+      "count" in rawResult &&
+      "affectedRows" in rawResult &&
+      "lastInsertRowid" in rawResult;
 
-  if (!isExpectedShape) {
-    throw new Error(`Unexpected result shape from database query`, {
-      cause: rawResult,
-    });
-  }
+    if (!isExpectedShape) {
+      throw new Error(`Unexpected result shape from database query`, {
+        cause: rawResult,
+      });
+    }
 
-  const result = {
-    records: Array.from(rawResult),
-    count: rawResult.count,
-    affectedRows: rawResult.affectedRows,
-    lastInsertRowid: rawResult.lastInsertRowid,
-  };
+    const result = {
+      records: Array.from(rawResult),
+      count: rawResult.count,
+      affectedRows: rawResult.affectedRows,
+      lastInsertRowid: rawResult.lastInsertRowid,
+    };
 
-  return R.assertType(
-    R.Object({
-      records: R.Array(runtype),
-      count: R.Number,
-      affectedRows: R.Nullable(R.Number),
-      lastInsertRowid: R.Nullable(R.Number),
-    }),
-    result,
-  );
-}
-
-export const select = defineQuery(selectInternal, {
-  withTablePrefix,
-  withWheres,
-});
+    return R.assertType(
+      R.Object({
+        records: R.Array(runtype),
+        count: R.Number,
+        affectedRows: R.Nullable(R.Number),
+        lastInsertRowid: R.Nullable(R.Number),
+      }),
+      result,
+    );
+  },
+);

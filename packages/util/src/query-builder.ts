@@ -61,11 +61,11 @@ export function defineQuery<
   Args extends unknown[],
   Result,
 >(
+  helpers: Helpers & { then?: never },
   run: (
     options: NoInfer<ExtractOptions<Helpers>>,
     ...args: Args
   ) => Promise<Result>,
-  helpers: Helpers & { then?: never },
 ): (...args: Args) => Builder<Result, Helpers> {
   return (...args) => buildQuery((options) => run(options, ...args), helpers);
 }
