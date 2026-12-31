@@ -1,8 +1,8 @@
 import * as R from "../runtypes";
 import {
   buildQuery,
-  CommonOptions,
   constructWhere,
+  ExtractOptions,
   prefixedTableName,
   SQL,
   sql,
@@ -17,14 +17,15 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-type SelectOptions = CommonOptions;
+type SelectArgs<T> = [client: SQL, table: string, runtype: R.Runtype.Core<T>];
+
+const withs = { withTablePrefix, withWheres };
 
 async function selectInternal<T>(
-  client: SQL,
-  table: string,
-  runtype: R.Runtype.Core<T>,
-  options: SelectOptions,
+  options: ExtractOptions<typeof withs>,
+  ...args: SelectArgs<T>
 ): Promise<SelectResult<T>> {
+  const [client, table, runtype] = args;
   const rawResult: unknown = await client`
 SELECT *
 FROM ${sql(prefixedTableName(table, options))}
@@ -62,13 +63,6 @@ ${constructWhere(options.wheres)}
   );
 }
 
-export function select<T>(
-  client: SQL,
-  table: string,
-  runtype: R.Runtype.Core<T>,
-) {
-  return buildQuery(
-    (opts) => selectInternal(client, table, runtype, opts),
-    { withTablePrefix, withWheres },
-  );
-}
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+export const select = <T>(...args: SelectArgs<T>) =>
+  buildQuery((options) => selectInternal(options, ...args), withs);

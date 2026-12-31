@@ -122,4 +122,28 @@ describe("Sql.select", () => {
       }
     });
   });
+
+  it("exposes builder methods with correct types", () => {
+    const q = select(env.client, table, personRuntype);
+
+    // Type-only checks: this function is never called.
+    const _typechecks = (): void => {
+      // Valid usage
+      void q.withWheres({ id: 1 });
+      void q.withWheres({ id: 1, name: "x" });
+      void q.withTablePrefix("p");
+      void q.withWheres({ id: 1 }).withTablePrefix("p").withWheres({ id: 2 });
+
+      // @ts-expect-error - wheres must be an object
+      void q.withWheres("nope");
+
+      // @ts-expect-error - tablePrefix must be a string
+      void q.withTablePrefix(123);
+
+      // @ts-expect-error - unknown builder method
+      void q.notARealMethod();
+    };
+
+    void _typechecks;
+  });
 });

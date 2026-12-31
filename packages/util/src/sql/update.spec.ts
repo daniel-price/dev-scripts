@@ -86,6 +86,7 @@ describe("Sql.update", () => {
       table,
       personNullableNameRuntype,
     ).withWheres({ id: 1 });
+
     expect(result.records).toEqual([{ id: 1, name: null, age: 10 }]);
   });
 
@@ -100,28 +101,30 @@ describe("Sql.update", () => {
   it("exposes builder methods with correct types", () => {
     const q = update(env.client, table, { name: "name_1_updated" });
 
-    // Type-only checks: this function is never called, but it is typechecked.
-    const _typechecks = () => {
-      // valid usage (should typecheck / provide autocomplete)
-      q.withWheres({ id: 1 });
-      q.withWheres({ id: 1, name: "x" });
-      q.withTablePrefix("p");
-      q.withWheres({ id: 1 }).withTablePrefix("p").withWheres({ id: 2 });
+    // Type-only checks: this function is never called.
+    const _typechecks = (): void => {
+      // Valid usage
+      void q.withWheres({ id: 1 });
+      void q.withWheres({ id: 1, name: "x" });
+      void q.withTablePrefix("p");
+      void q.withWheres({ id: 1 }).withTablePrefix("p").withWheres({ id: 2 });
+
       const p: PromiseLike<void> = q;
       void p;
 
-      // @ts-expect-error - wheres must be a record/object, not a string
-      q.withWheres("nope");
+      // @ts-expect-error - wheres must be an object
+      void q.withWheres("nope");
 
       // @ts-expect-error - tablePrefix must be a string
-      q.withTablePrefix(123);
+      void q.withTablePrefix(123);
 
       // @ts-expect-error - unknown builder method
-      q.notARealMethod();
+      void q.notARealMethod();
 
       // @ts-expect-error - update requires a set object
-      update(env.client, table);
+      void update(env.client, table);
     };
+
     void _typechecks;
   });
 });
