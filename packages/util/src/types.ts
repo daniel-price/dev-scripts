@@ -31,3 +31,10 @@ export function ensureFieldsSet<T, K extends keyof T>(
     {} as RequiredFields<T, K>,
   );
 }
+
+export type ParamsWithoutFirst<T> = T extends (
+  first: never,
+  ...args: infer Rest
+) => unknown
+  ? Rest
+  : never;

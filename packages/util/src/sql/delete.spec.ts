@@ -66,6 +66,17 @@ describe("Sql.deleteAll", () => {
     expect(result.records).toEqual([{ id: 2, name: "name_2", age: 20 }]);
   });
 
+  it("combines initial options with chained helpers", async () => {
+    const bare = table.slice("delete_".length);
+    await deleteAll(env.client, bare, { tablePrefix: "delete" }).withWheres({
+      id: 2,
+    });
+
+    const statements = env.flushStatements();
+    expectSqlStatements(statements, [`DELETE FROM "${table}" WHERE "id" = $1`]);
+    expectParamStatements(statements, [[2]]);
+  });
+
   it("removes every row when no WHERE clause is provided", async () => {
     await deleteAll(env.client, table);
 

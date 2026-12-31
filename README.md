@@ -48,3 +48,29 @@ dependency graph in its lockfile.
 See [Using dev-scripts from a private workspace](docs/versioned-private-consumers.md)
 for local pnpm links, a two-checkout CI setup and optional registry releases.
 Local links pick up source edits on the next Bun run without publishing.
+
+## Chainable operations
+
+`QueryBuilder.buildQuery` creates a lazy, awaitable operation with typed,
+chainable option helpers. It is independent of SQL, so it can also be used
+for file operations, AWS requests and other async work.
+
+```ts
+import { QueryBuilder } from "@daniel-price/util";
+
+const withLimit = (options: { limit?: number }, limit: number) => ({
+  ...options,
+  limit,
+});
+
+const list = (items: string[]) =>
+  QueryBuilder.buildQuery(async (options) => items.slice(0, options.limit), {
+    withLimit,
+  });
+
+const result = await list(["a", "b", "c"]).withLimit(2); // ["a", "b"]
+```
+
+Helpers named `withOptionName` return a new options object containing
+`optionName`. Chaining does not mutate the previous builder, and each
+await runs the operation again.

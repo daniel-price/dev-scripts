@@ -1,8 +1,7 @@
+import { buildQuery, ExtractOptions } from "../query-builder";
+import { ParamsWithoutFirst } from "../types";
 import {
-  buildQuery,
   constructWhere,
-  ExtractOptions,
-  ParamsWithoutFirst,
   prefixedTableName,
   SQL,
   sql,
