@@ -32,7 +32,7 @@ describe("retry", () => {
 
   it("should throw an error if the function fails and no retries are left", async () => {
     let attempts = 0;
-    expect(
+    await expect(
       retry(
         async () => {
           attempts++;
@@ -46,7 +46,7 @@ describe("retry", () => {
 
   it("should not retry if the retryPredicate returns false", async () => {
     let attempts = 0;
-    expect(
+    await expect(
       retry(
         async () => {
           attempts++;
@@ -67,7 +67,7 @@ describe("retry", () => {
   it("should use exponential backoff if specified", async () => {
     let attempts = 0;
     const start = Date.now();
-    expect(
+    await expect(
       retry(
         async () => {
           attempts++;

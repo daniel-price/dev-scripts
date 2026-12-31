@@ -1,7 +1,8 @@
 ignore_deps="aws-sdk,bun:sqlite,bun,bun:test,@types/bun,dependency-cruiser,depcheck,@aryzing/bun-mock-fetch"
 
 had_error=false
-for d in .{/packages/*,}/; do
+for d in . ./packages/*; do
+    [ -f "$d/package.json" ] || continue
     res=$(depcheck --ignores="$ignore_deps" "$d")
     if [ "$res" != "No depcheck issue" ]; then
         echo "$d: $res"

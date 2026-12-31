@@ -64,7 +64,7 @@ export async function getObject(
     Logger.debug(
       `unzipping ${key} with ContentEncoding ${res.ContentEncoding}`,
     );
-    return Buffer.from(gunzipSync(data)).toString("utf8");
+    return Buffer.from(gunzipSync(Buffer.from(data))).toString("utf8");
   }
 
   return Buffer.from(data).toString("utf-8");
@@ -244,7 +244,7 @@ export async function headObject(
   try {
     await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

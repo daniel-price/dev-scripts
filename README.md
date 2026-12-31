@@ -22,11 +22,17 @@ Run the general scripts:
 bun run packages/scripts/index.ts
 ```
 
-Run tests and type checking:
+Type checking uses the native TypeScript 7 compiler (`@typescript/native`).
+TypeScript 6 stays installed as `typescript` for the ESLint compiler API;
+it exposes `tsc6`, so `tsc` continues to run TypeScript 7. Keep both versions
+pinned until ESLint's TypeScript 7 integration is stable.
+
+Run tests, type checking and linting:
 
 ```sh
 pnpm test
 pnpm check-types
+pnpm lint
 ```
 
 ## Packages

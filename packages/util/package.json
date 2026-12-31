@@ -13,18 +13,18 @@
   ],
   "dependencies": {
     "bun-promptx": "0.2.0",
-    "copy-paste": "1.5.3",
-    "csv": "6.3.6",
-    "date-fns": "4.1.0",
-    "moize": "6.1.6",
-    "runtypes": "7.0.4",
-    "uuid": "11.1.0"
+    "copy-paste": "2.2.0",
+    "csv": "6.6.4",
+    "date-fns": "4.4.0",
+    "moize": "6.1.7",
+    "runtypes": "7.1.0",
+    "uuid": "14.0.3"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.3",
-    "@electric-sql/pglite-socket": "0.0.8",
-    "@types/bun": "1.0.5",
-    "@types/copy-paste": "1.1.33"
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
+    "@types/bun": "1.5.0",
+    "@types/copy-paste": "2.1.0"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
