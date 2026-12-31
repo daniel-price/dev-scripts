@@ -1,20 +1,4 @@
 {
-  "compilerOptions": {
-    // enable latest features
-    "lib": ["ESNext"],
-    "module": "esnext",
-    "target": "esnext",
-    // if TS 5.x+
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "moduleDetection": "force",
-    // best practices
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "composite": true,
-    "allowSyntheticDefaultImports": true
-  },
+  "extends": "./tsconfig.base.json",
   "exclude": ["packages/dentally-scripts", "packages/dentally-util"]
 }
