@@ -1,0 +1,11 @@
+{
+  "printWidth": 80,
+  "sortImports": {
+    "partitionByNewline": true,
+    "newlinesBetween": false
+  },
+  "sortPackageJson": {
+    "sortScripts": true
+  },
+  "ignorePatterns": ["pnpm-lock.yaml", "**/dentally-*"]
+}

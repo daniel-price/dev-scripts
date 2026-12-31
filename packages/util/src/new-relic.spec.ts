@@ -1,5 +1,5 @@
-import { mockFetch } from "@aryzing/bun-mock-fetch";
 import { describe, expect, it } from "bun:test";
+import { mockFetch } from "@aryzing/bun-mock-fetch";
 
 import { Json } from "..";
 import * as NewRelic from "./new-relic";

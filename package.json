@@ -8,10 +8,11 @@
   ],
   "scripts": {
     "check-dependencies": "sh ./check-dependencies.sh",
+    "check-format": "oxfmt --check .",
     "check-types": "tsc --noEmit",
     "clean": "rm -rf node_modules bun.lockb",
-    "format": "sort-package-json -q 'package.json' 'packages/*/package.json' && prettier --write . --log-level silent --ignore-path .prettierignore",
-    "lint": "eslint \"**/*.{js,ts,tsx}\" --fix --max-warnings=0",
+    "format": "oxfmt --write .",
+    "lint": "oxlint --type-aware --deny-warnings",
     "prepare": "husky",
     "test": "bun test"
   },
@@ -21,16 +22,11 @@
   "devDependencies": {
     "@aryzing/bun-mock-fetch": "1.2.3",
     "@types/bun": "1.5.0",
-    "@typescript-eslint/eslint-plugin": "8.79.0",
-    "@typescript-eslint/parser": "8.79.0",
-    "@typescript/native": "npm:typescript@7.1.2",
     "dependency-cruiser": "18.9.1",
-    "eslint": "9.39.5",
-    "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-simple-import-sort": "14.0.0",
     "husky": "9.1.7",
-    "prettier": "3.10.3",
-    "sort-package-json": "4.2.1",
-    "typescript": "npm:@typescript/typescript6@6.0.2"
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
   }
 }

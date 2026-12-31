@@ -1,5 +1,5 @@
-import moize from "moize";
 import util from "util";
+import moize from "moize";
 
 import * as Enum from "./enum";
 import { logAppError } from "./errors/log-error";
@@ -110,6 +110,6 @@ export function info(...args: unknown[]): void {
 }
 
 export function table(...args: unknown[]): void {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line eslint/no-console
   console.table(...args);
 }

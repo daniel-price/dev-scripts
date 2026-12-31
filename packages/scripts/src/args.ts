@@ -8,11 +8,12 @@ export type ArgRuntype = Parameters<typeof R.Object>[0][string];
  * `Optional` (produced by `.optional()`), which is a pseudo-runtype and so
  * isn't accepted by `R.Static` directly.
  */
-type StaticOfArg<T> = T extends R.Optional<infer Inner>
-  ? R.Static<Inner> | undefined
-  : T extends R.Runtype.Core
-  ? R.Static<T>
-  : never;
+type StaticOfArg<T> =
+  T extends R.Optional<infer Inner>
+    ? R.Static<Inner> | undefined
+    : T extends R.Runtype.Core
+      ? R.Static<T>
+      : never;
 
 /** Use as `default: clipboard` on required string args to read the initial value from the clipboard. */
 export const clipboard = Symbol("clipboard");
@@ -74,10 +75,10 @@ type ArgFieldShortNotOneCharError = "short flag must be a single character";
 type IsSingleChar<S extends string> = S extends ""
   ? false
   : S extends `${infer _}${infer Rest}`
-  ? Rest extends ""
-    ? true
-    : false
-  : false;
+    ? Rest extends ""
+      ? true
+      : false
+    : false;
 
 type ValidateArgFieldShape<T, Shape> = "short" extends keyof T
   ? T["short"] extends string
@@ -90,10 +91,10 @@ type ValidateArgFieldShape<T, Shape> = "short" extends keyof T
 type ValidateArgFieldDefaults<T, Shape> = T extends Shape
   ? T
   : "default" extends keyof T
-  ? Shape extends { default?: never }
-    ? ArgFieldDefaultOnRequiredError
-    : ArgFieldDefaultMismatchError
-  : ArgFieldInvalidError;
+    ? Shape extends { default?: never }
+      ? ArgFieldDefaultOnRequiredError
+      : ArgFieldDefaultMismatchError
+    : ArgFieldInvalidError;
 
 type ArgSchemaMultipleClipboardDefaultsError =
   "only one argument may use default: clipboard";
@@ -113,14 +114,14 @@ type KeysShareShort<
 > = K extends L
   ? false
   : [ShortOf<A[K]>] extends [never]
-  ? false
-  : [ShortOf<A[L]>] extends [never]
-  ? false
-  : [ShortOf<A[K]>] extends [ShortOf<A[L]>]
-  ? [ShortOf<A[L]>] extends [ShortOf<A[K]>]
-    ? true
-    : false
-  : false;
+    ? false
+    : [ShortOf<A[L]>] extends [never]
+      ? false
+      : [ShortOf<A[K]>] extends [ShortOf<A[L]>]
+        ? [ShortOf<A[L]>] extends [ShortOf<A[K]>]
+          ? true
+          : false
+        : false;
 
 type HasDuplicateShorts<A extends ArgSchema> = true extends {
   [K in keyof A]: {
@@ -143,22 +144,20 @@ type ValidateClipboardDefaults<A extends ArgSchema> = [
 ] extends [never]
   ? unknown
   : IsUnion<ClipboardDefaultKeys<A>> extends true
-  ? { readonly __argSchemaError__: ArgSchemaMultipleClipboardDefaultsError }
-  : unknown;
+    ? { readonly __argSchemaError__: ArgSchemaMultipleClipboardDefaultsError }
+    : unknown;
 
 /** Validates arg schema literals, e.g. at most one `default: clipboard`. */
 export type ValidateArgSchema<A extends ArgSchema> =
   ValidateClipboardDefaults<A> & ValidateUniqueShortFlags<A>;
 
 /** Validates arg field literals and surfaces descriptive type errors. */
-export type ValidateArgField<T, Shape> = Exclude<
-  keyof T,
-  keyof Shape
-> extends infer Unknown
-  ? [Unknown] extends [never]
-    ? ValidateArgFieldShape<T, Shape>
-    : ArgFieldUnknownKeysError<Unknown>
-  : never;
+export type ValidateArgField<T, Shape> =
+  Exclude<keyof T, keyof Shape> extends infer Unknown
+    ? [Unknown] extends [never]
+      ? ValidateArgFieldShape<T, Shape>
+      : ArgFieldUnknownKeysError<Unknown>
+    : never;
 
 export type ArgSchema = Record<string, AnyArgField>;
 

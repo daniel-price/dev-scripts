@@ -1,5 +1,5 @@
-import * as csv from "csv/sync";
 import fs from "fs";
+import * as csv from "csv/sync";
 
 import * as Json from "./json";
 import * as Logger from "./logger";

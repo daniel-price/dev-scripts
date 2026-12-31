@@ -22,18 +22,20 @@ Run the general scripts:
 bun run packages/scripts/index.ts
 ```
 
-Type checking uses the native TypeScript 7 compiler (`@typescript/native`).
-TypeScript 6 stays installed as `typescript` for the ESLint compiler API;
-it exposes `tsc6`, so `tsc` continues to run TypeScript 7. Keep both versions
-pinned until ESLint's TypeScript 7 integration is stable.
+Type checking uses TypeScript 7. Oxlint checks types and thenables, including
+lazy query builders. Oxfmt formats source and clipboard GraphQL.
 
-Run tests, type checking and linting:
+Run the same checks as CI:
 
 ```sh
 pnpm test
 pnpm check-types
 pnpm lint
+pnpm check-format
+pnpm check-dependencies
 ```
+
+Run `pnpm format` to fix formatting.
 
 ## Packages
 

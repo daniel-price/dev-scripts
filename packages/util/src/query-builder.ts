@@ -7,9 +7,9 @@ type Builder<Result, Helpers> = PromiseLike<Result> & {
     : never;
 };
 export type ExtractOptions<T> = {
-  [K in keyof T as K extends `with${infer Name}`
-    ? Uncapitalize<Name>
-    : never]?: T[K] extends (...args: never[]) => infer R
+  [
+    K in keyof T as K extends `with${infer Name}` ? Uncapitalize<Name> : never
+  ]?: T[K] extends (...args: never[]) => infer R
     ? R extends object
       ? R[Uncapitalize<K extends `with${infer Name}` ? Name : never> & keyof R]
       : never

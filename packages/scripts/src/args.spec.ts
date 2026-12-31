@@ -1,5 +1,5 @@
-import { R } from "@daniel-price/util";
 import { describe, expect, it } from "bun:test";
+import { R } from "@daniel-price/util";
 
 import {
   buildMriOptions,

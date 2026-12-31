@@ -29,7 +29,13 @@ jobs:
         run: pnpm check-types
 
       - name: Check lint
-        run: pnpm exec eslint "**/*.{js,ts,tsx}" --max-warnings=0
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm check-format
+
+      - name: Check dependencies
+        run: pnpm check-dependencies
 
       - name: Inspect package contents without publishing
         run: |

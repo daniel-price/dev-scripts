@@ -41,8 +41,10 @@ const errors = [
   ),
 ];
 if (errors.length) {
+  // oxlint-disable-next-line eslint/no-console
   console.error(errors.join("\n"));
   process.exitCode = 1;
 } else {
+  // oxlint-disable-next-line eslint/no-console
   console.log("Public workspace and lockfile importers are consistent.");
 }

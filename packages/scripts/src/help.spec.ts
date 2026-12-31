@@ -1,5 +1,5 @@
-import { R } from "@daniel-price/util";
 import { describe, expect, it } from "bun:test";
+import { R } from "@daniel-price/util";
 
 import { clipboard } from "./args";
 import { formatHelp } from "./help";
