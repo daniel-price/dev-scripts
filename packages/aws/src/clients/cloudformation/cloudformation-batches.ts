@@ -4,7 +4,7 @@ import {
 } from "@aws-sdk/client-cloudformation";
 import { ChangeItems, Logger, Util } from "@daniel-price/util";
 
-import { isSdkError } from "../../helpers/error";
+import { recoverStackStatus } from "../../helpers/error";
 import {
   deleteStack,
   describeStack,
@@ -64,22 +64,20 @@ export class Batches {
       );
     }, 80);
 
-    let success = false;
-    for (const stackBatch of this._stacksBatches) {
-      success = await stackBatch.deleteBatch();
-      if (!success) break;
+    try {
+      let success = false;
+      for (const stackBatch of this._stacksBatches) {
+        success = await stackBatch.deleteBatch();
+        if (!success) break;
+      }
+      await Util.sleep(100);
+      return success;
+    } finally {
+      clearInterval(interval);
+      void import("log-update").then(({ default: logUpdate }) =>
+        logUpdate.done(),
+      );
     }
-
-    await Util.sleep(100);
-
-    clearInterval(interval);
-    void import("log-update").then(({ default: logUpdate }) =>
-      logUpdate.done(),
-    );
-
-    if (!success) return false;
-
-    return true;
   }
 }
 
@@ -108,7 +106,7 @@ enum STATUS {
   FAILED = 3,
 }
 
-type T_StackStatus = StackStatus | "Unknown - throttled" | "Unknown";
+type T_StackStatus = StackStatus | "Unknown - throttled";
 
 class Stack {
   private _status = STATUS.WAITING;
@@ -157,9 +155,8 @@ class Stack {
   private async waitForDone(): Promise<boolean> {
     await this._updateStatuses();
     while (
-      this._stackStatuses.filter(
-        (s) => s !== "Unknown - throttled" && s !== "Unknown",
-      ).length === 1 ||
+      this._stackStatuses.filter((s) => s !== "Unknown - throttled").length ===
+        1 ||
       this.inProgress()
     ) {
       await Util.sleep(10000);
@@ -217,18 +214,11 @@ class Stack {
       }
 
       return stackStatus as T_StackStatus;
-    } catch (e) {
-      if (e instanceof Error && e.message.includes("does not exist")) {
-        return StackStatus.DELETE_COMPLETE;
-      }
-
-      if (isSdkError(e) && e.Code === "Throttling") {
-        return "Unknown - throttled";
-      }
-
-      Logger.error("error getting latest status", e);
+    } catch (error) {
+      const status = recoverStackStatus(error);
+      if (status === "Unknown - throttled")
+        Logger.debug("Stack status lookup throttled", error);
+      return status;
     }
-
-    return "Unknown";
   }
 }

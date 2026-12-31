@@ -22,13 +22,10 @@ export async function retry<T>(
     return await fn(retriesLeft);
   } catch (err) {
     const shouldRetry = retriesLeft > 0 && retryPredicate(err);
-    Logger.debug(
-      `Retry caught error, retries left: ${retriesLeft}, shouldRetry: ${shouldRetry}`,
-      err,
-    );
     if (!shouldRetry) {
       throw err;
     }
+    Logger.debug(`Retry caught error, retries left: ${retriesLeft}`, err);
 
     Logger.debug(`Sleeping for ${interval}ms before retrying...`);
     await sleep(interval);

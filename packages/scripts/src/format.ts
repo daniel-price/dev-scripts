@@ -28,8 +28,10 @@ function formatString(str: string): string {
 function formatJson(str: string): string {
   try {
     return Json.stringify(JSON.parse(str));
-  } catch {
-    return str;
+  } catch (error) {
+    // The input may be non-JSON; this is normal during format detection.
+    if (error instanceof SyntaxError) return str;
+    throw error;
   }
 }
 

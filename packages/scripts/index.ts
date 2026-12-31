@@ -14,12 +14,19 @@ process.on("SIGINT", () => {
 });
 
 async function safeImport(file: string): Promise<AnyScriptConfig | null> {
+  const path = scriptsDir + file;
   try {
-    return (await import(scriptsDir + file)).default;
-  } catch (e) {
-    if (e instanceof Error && e.message.includes("Cannot find module"))
+    return (await import(path)).default;
+  } catch (error) {
+    // A missing dependency inside an existing script must not be hidden.
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ERR_MODULE_NOT_FOUND" &&
+      error.message.includes(`Cannot find module '${path}'`)
+    )
       return null;
-    throw e;
+    throw error;
   }
 }
 

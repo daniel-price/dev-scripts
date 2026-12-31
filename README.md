@@ -82,3 +82,17 @@ const result = await list(["a", "b", "c"]).withLimit(2); // ["a", "b"]
 Helpers named `withOptionName` return a new options object containing
 `optionName`. Chaining does not mutate the previous builder, and each
 await runs the operation again.
+
+## Error handling
+
+- Handle only recognised errors when choosing a fallback; propagate unexpected
+  failures to the caller.
+- Log the original error when recovering from a failure, not just the input.
+  Expected format-detection failures do not need logging.
+- Log unrecoverable failures at the application boundary rather than logging
+  and rethrowing at each layer.
+- Intentional best-effort or batch recovery may catch broadly, but document
+  why it is safe to continue and retain the original error in the log.
+- Catch clauses must bind the error and use it. A local lint rule enforces
+  the binding; unused bindings and empty or redundant catches are also
+  checked. Exceptional cases require a documented, targeted lint suppression.

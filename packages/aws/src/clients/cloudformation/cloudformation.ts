@@ -11,7 +11,7 @@ import {
   ListStacksCommand,
   StackStatus,
 } from "@aws-sdk/client-cloudformation";
-import { Enum, Logger } from "@daniel-price/util";
+import { Enum } from "@daniel-price/util";
 import { ensureFieldsSet } from "@daniel-price/util/src/types";
 import { isNonNil } from "@daniel-price/util/src/util";
 
@@ -44,30 +44,25 @@ export async function describeStackResources(
   resourceType?: string,
 ): Promise<string[]> {
   const params: DescribeStackResourcesCommandInput = { StackName: stackName };
-  try {
-    const command = new DescribeStackResourcesCommand(params);
+  const command = new DescribeStackResourcesCommand(params);
 
-    const res = await client.send(command);
+  const res = await client.send(command);
 
-    if (!res.StackResources) throw new Error("StackResources is not defined");
+  if (!res.StackResources) throw new Error("StackResources is not defined");
 
-    const filtered = res.StackResources.filter((sr) => {
-      if (!sr.ResourceStatus) throw new Error("ResourceStatus is not defined");
-      if (!isValidStackStatus(sr.ResourceStatus))
-        throw new Error(`Resource status ${sr.ResourceStatus} is not valid!`);
-      return stackStatuses.includes(StackStatus[sr.ResourceStatus]);
-    });
+  const filtered = res.StackResources.filter((sr) => {
+    if (!sr.ResourceStatus) throw new Error("ResourceStatus is not defined");
+    if (!isValidStackStatus(sr.ResourceStatus))
+      throw new Error(`Resource status ${sr.ResourceStatus} is not valid!`);
+    return stackStatuses.includes(StackStatus[sr.ResourceStatus]);
+  });
 
-    return filtered
-      .map((sr) => {
-        if (resourceType && sr.ResourceType !== resourceType) return null;
-        return sr.PhysicalResourceId;
-      })
-      .filter(isNonNil);
-  } catch (e) {
-    Logger.error("error describing stack resources", e);
-    throw e;
-  }
+  return filtered
+    .map((sr) => {
+      if (resourceType && sr.ResourceType !== resourceType) return null;
+      return sr.PhysicalResourceId;
+    })
+    .filter(isNonNil);
 }
 
 export function listStacks(
