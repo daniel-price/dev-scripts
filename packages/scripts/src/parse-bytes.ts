@@ -1,5 +1,4 @@
-import { Json, Logger, R, Util } from "@daniel-price/util";
-import { format } from "oxfmt";
+import { Format, Json, Logger, R, Util } from "@daniel-price/util";
 
 import { clipboard } from "./args";
 import { defineScript } from "./script";
@@ -24,21 +23,10 @@ export default defineScript({
     const formatted =
       Util.has(payload, "body") &&
       typeof payload.body === "string" &&
-      (await formatGraphQl(payload.body));
+      (await Format.graphql(payload.body));
     Logger.info("Formatted body:", formatted);
   },
 });
-
-async function formatGraphQl(str: string): Promise<string> {
-  try {
-    const { code, errors } = await format("clipboard.graphql", str, {
-      printWidth: 80,
-    });
-    return errors.length === 0 ? code : str;
-  } catch {
-    return str;
-  }
-}
 
 function parseByteArray(input: string): number[] {
   const trimmed = input.trim();
