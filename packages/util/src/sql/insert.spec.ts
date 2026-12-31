@@ -67,6 +67,22 @@ describe("Sql.insert", () => {
     expectParamStatements(statements, [[1, "name_1", 10]]);
   });
 
+  it("preserves the explicit generic and trailing initial options", async () => {
+    const bare = table.slice("insert_".length);
+    await insert<{ id: number; name: string; age: number }>(
+      env.client,
+      bare,
+      [{ id: 1, name: "name_1", age: 10 }],
+      { tablePrefix: "insert" },
+    );
+
+    const statements = env.flushStatements();
+    expectSqlStatements(statements, [
+      `INSERT INTO "${table}" ("id", "name", "age") VALUES($1, $2, $3)`,
+    ]);
+    expectParamStatements(statements, [[1, "name_1", 10]]);
+  });
+
   it("parameterizes a multi-row insert with one flat bind param list", async () => {
     await insert(env.client, table, [
       { id: 3, name: "name_3", age: 30 },

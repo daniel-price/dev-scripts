@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { buildQuery, ExtractOptions } from "./query-builder";
+import {
+  buildQuery,
+  createQueryFactory,
+  defineQuery,
+  defineQueryWithOptions,
+  ExtractOptions,
+  optionHelpers,
+} from "./query-builder";
 
 const helpers = {
   withLimit: (
@@ -79,6 +86,150 @@ describe("buildQuery", () => {
       void query.withPrefix("test");
       // @ts-expect-error then is reserved for PromiseLike
       void buildQuery(async () => 1, { then: () => ({}) });
+    };
+    void _typechecks;
+  });
+});
+
+describe("defineQuery", () => {
+  it("forwards arguments lazily, including optional and rest arguments", async () => {
+    let calls = 0;
+    const read = defineQuery(
+      async (options, prefix = "default", ...items: string[]) => {
+        calls++;
+        return [prefix, ...items.slice(0, options.limit)];
+      },
+      helpers,
+    );
+    const query = read("prefix", "a", "b").withLimit(1);
+    expect(calls).toBe(0);
+    expect(await query).toEqual(["prefix", "a"]);
+    expect(await read()).toEqual(["default"]);
+    expect(calls).toBe(2);
+  });
+
+  it("preserves generic argument and result relationships", async () => {
+    const identity = async <T>(
+      _options: ExtractOptions<typeof helpers>,
+      item: T,
+    ): Promise<T> => item;
+
+    const direct = defineQuery(identity, helpers);
+    const fromFactory = createQueryFactory(helpers)(identity);
+
+    const text: string = await direct("a").withLimit(3);
+    const value: number = await fromFactory<number>(42).withRange(1, 2);
+    expect(text).toBe("a");
+    expect(value).toBe(42);
+
+    const _typechecks = (): void => {
+      // @ts-expect-error the result is a number, not a string
+      const invalid: PromiseLike<string> = fromFactory(42);
+      void invalid;
+      // @ts-expect-error direct builders also retain generic result types
+      const invalidDirect: PromiseLike<string> = direct(42);
+      void invalidDirect;
+      // @ts-expect-error positional argument required
+      void direct();
+      // @ts-expect-error explicit generic argument must match
+      void fromFactory<string>(42);
+    };
+    void _typechecks;
+  });
+
+  it("reuses helpers across operations with different signatures", async () => {
+    const define = createQueryFactory(helpers);
+    const count = define(
+      async (options, values: string[]) =>
+        values.slice(0, options.limit).length,
+    );
+    const range = define(async (options, start: number, end: number) => ({
+      start,
+      end,
+      range: options.range,
+    }));
+
+    expect(await count(["a", "b"]).withLimit(1)).toBe(1);
+    expect(await range(3, 4).withRange(1, 2)).toEqual({
+      start: 3,
+      end: 4,
+      range: [1, 2],
+    });
+  });
+});
+
+describe("optionHelpers", () => {
+  type Options = {
+    limit?: number;
+    format: "json" | "text";
+    ignored?: boolean;
+  };
+  const generated = optionHelpers<Options>()("limit", "format");
+  const allHelpers = { ...generated, withRange: helpers.withRange };
+  const define = createQueryFactory(allHelpers);
+
+  it("generates chainable setters and supports custom helpers", async () => {
+    const read = define(async (options) => options);
+    const base = read().withLimit(2);
+    const chain = base.withFormat("json").withRange(3, 4);
+    expect(await chain).toEqual({ limit: 2, format: "json", range: [3, 4] });
+    expect(await base).toEqual({ limit: 2 });
+    expect(await chain.withLimit()).toEqual({
+      limit: undefined,
+      format: "json",
+      range: [3, 4],
+    });
+  });
+
+  it("types selected keys and optional/required setter arguments", () => {
+    const query = define(async (options) => options)();
+    const _typechecks = (): void => {
+      void query.withLimit();
+      void query.withFormat("text");
+      // @ts-expect-error format requires a value
+      void query.withFormat();
+      // @ts-expect-error format only accepts json or text
+      void query.withFormat("xml");
+      // @ts-expect-error key was not selected
+      void query.withIgnored(true);
+      // @ts-expect-error unknown option key
+      void optionHelpers<Options>()("missing");
+      // @ts-expect-error uppercase initial keys do not round trip through ExtractOptions
+      void optionHelpers<{ Limit: number }>()("Limit");
+    };
+    void _typechecks;
+  });
+});
+
+describe("defineQueryWithOptions", () => {
+  it("separates positional objects from initial options and preserves generic results", async () => {
+    const inspect = async <T>(
+      options: ExtractOptions<typeof helpers>,
+      item: T,
+    ): Promise<{ item: T; options: ExtractOptions<typeof helpers> }> => ({
+      item,
+      options,
+    });
+
+    const read = defineQueryWithOptions(inspect, helpers, 1);
+    const item = { limit: 99 };
+
+    expect(await read(item)).toEqual({ item, options: {} });
+    expect(await read(item, undefined)).toEqual({ item, options: {} });
+    expect(await read(item, { limit: 2 }).withRange(1, 4)).toEqual({
+      item,
+      options: { limit: 2, range: [1, 4] },
+    });
+    const result = await read<string>("file", { limit: 3 });
+    expect(result.item).toBe("file");
+
+    const _typechecks = (): void => {
+      // @ts-expect-error incorrect positional argument count
+      void defineQueryWithOptions(inspect, helpers, 2);
+      // @ts-expect-error unknown initial option
+      void read(item, { missing: true });
+      // @ts-expect-error preserve explicit generic inference
+      void read<string>(item);
     };
     void _typechecks;
   });

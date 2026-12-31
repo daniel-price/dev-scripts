@@ -59,26 +59,33 @@ Local links pick up source edits on the next Bun run without publishing.
 
 ## Chainable operations
 
-`QueryBuilder.buildQuery` creates a lazy, awaitable operation with typed,
-chainable option helpers. It is independent of SQL, so it can also be used
-for file operations, AWS requests and other async work.
+Use `QueryBuilder.defineQuery` to turn an options-first async implementation
+into a lazy, awaitable operation without repeating its arguments or result type.
+Use `createQueryFactory` when multiple operations share the same helpers.
 
 ```ts
 import { QueryBuilder } from "@daniel-price/util";
 
-const withLimit = (options: { limit?: number }, limit: number) => ({
-  ...options,
-  limit,
-});
+type Options = { limit?: number };
+const helpers = QueryBuilder.optionHelpers<Options>()("limit");
+const define = QueryBuilder.createQueryFactory(helpers);
 
-const list = (items: string[]) =>
-  QueryBuilder.buildQuery(async (options) => items.slice(0, options.limit), {
-    withLimit,
-  });
+async function listInternal<T>(options: Options, items: T[]): Promise<T[]> {
+  return items.slice(0, options.limit);
+}
 
-const result = await list(["a", "b", "c"]).withLimit(2); // ["a", "b"]
+const list = define(listInternal);
+const result = await list(["a", "b", "c"]).withLimit(2); // string[]
 ```
 
-Helpers named `withOptionName` return a new options object containing
-`optionName`. Chaining does not mutate the previous builder, and each
-await runs the operation again.
+Mix generated helpers with custom `withOptionName` functions that return a new
+options object containing `optionName`. Optional option fields can be cleared
+by calling their generated setter without an argument.
+
+Use `defineQuery(run, helpers)` for a standalone operation and
+`buildQuery(run, helpers, initialOptions)` when you already have bound
+positional arguments. For existing APIs with trailing initial options,
+`defineQueryWithOptions(run, helpers, positionalArgumentCount)` preserves
+that signature without guessing which object is the initial options.
+
+Chaining creates a new builder, and each await runs the operation again.

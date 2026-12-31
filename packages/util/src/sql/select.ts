@@ -1,12 +1,11 @@
-import { buildQuery, ExtractOptions } from "../query-builder";
 import * as R from "../runtypes";
 import {
+  CommonOptions,
   constructWhere,
+  defineTableQuery,
   prefixedTableName,
   SQL,
   sql,
-  withTablePrefix,
-  withWheres,
 } from "./util";
 
 type SelectResult<T> = {
@@ -16,15 +15,12 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-type SelectArgs<T> = [client: SQL, table: string, runtype: R.Runtype.Core<T>];
-
-const withs = { withTablePrefix, withWheres };
-
 async function selectInternal<T>(
-  options: ExtractOptions<typeof withs>,
-  ...args: SelectArgs<T>
+  options: CommonOptions,
+  client: SQL,
+  table: string,
+  runtype: R.Runtype.Core<T>,
 ): Promise<SelectResult<T>> {
-  const [client, table, runtype] = args;
   const rawResult: unknown = await client`
 SELECT *
 FROM ${sql(prefixedTableName(table, options))}
@@ -62,6 +58,4 @@ ${constructWhere(options.wheres)}
   );
 }
 
-// oxlint-disable-next-line typescript/explicit-function-return-type
-export const select = <T>(...args: SelectArgs<T>) =>
-  buildQuery((options) => selectInternal(options, ...args), withs);
+export const select = defineTableQuery(selectInternal);

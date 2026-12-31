@@ -1,23 +1,17 @@
-import { buildQuery, ExtractOptions } from "../query-builder";
-import { ParamsWithoutFirst } from "../types";
 import {
+  CommonOptions,
   constructWhere,
+  defineTableQuery,
   prefixedTableName,
   SQL,
   sql,
-  withTablePrefix,
-  withWheres,
 } from "./util";
 
-type Updateable = Record<string, unknown>;
-
-const withs = { withTablePrefix, withWheres };
-
-async function updateInternal<T extends Updateable>(
-  options: ExtractOptions<typeof withs>,
+async function updateInternal(
+  options: CommonOptions,
   client: SQL,
   table: string,
-  set: T,
+  set: Record<string, unknown>,
 ): Promise<void> {
   const setClause = Object.entries(set)
     .map(([key, value]) => sql`${sql(key)} = ${value}`)
@@ -29,11 +23,4 @@ SET ${setClause}
 ${constructWhere(options.wheres)}`;
 }
 
-// oxlint-disable-next-line typescript/explicit-function-return-type
-export function update(
-  ...[client, table, set]: ParamsWithoutFirst<typeof updateInternal>
-) {
-  return buildQuery(async (options) => {
-    await updateInternal(options, client, table, set);
-  }, withs);
-}
+export const update = defineTableQuery(updateInternal);
