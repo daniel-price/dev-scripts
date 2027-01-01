@@ -32,17 +32,3 @@ export function constructWhere(wheres?: Wheres): Bun.SQLQuery {
         )}`
     : sql``;
 }
-
-export function withWheres<T extends { wheres?: Wheres }>(
-  args: T,
-  wheres?: Wheres,
-): T & { wheres?: Wheres } {
-  return { ...args, wheres };
-}
-
-export function withTablePrefix<T extends { tablePrefix?: string }>(
-  args: T,
-  tablePrefix?: string,
-): T & { tablePrefix?: string } {
-  return { ...args, tablePrefix };
-}

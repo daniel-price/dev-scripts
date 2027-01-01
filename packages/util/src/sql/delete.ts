@@ -1,36 +1,19 @@
 import * as Logger from "../logger";
-import { buildQuery } from "../query-builder";
+import { defineQuery } from "../query-builder";
 import {
-  CommonOptions,
   constructWhere,
   prefixedTableName,
   SQL,
   sql,
-  withTablePrefix,
-  withWheres,
+  CommonOptions,
 } from "./util";
 
-type DeleteOptions = CommonOptions;
+export const deleteAllBuilder = defineQuery(deleteAll);
 
-const withs = { withTablePrefix, withWheres };
-
-// oxlint-disable-next-line typescript/explicit-function-return-type
-export function deleteAll(
+export async function deleteAll(
   client: SQL,
   table: string,
-  options: Partial<DeleteOptions> = {},
-) {
-  return buildQuery(
-    (opts) => deleteInternal(client, table, opts),
-    withs,
-    options,
-  );
-}
-
-async function deleteInternal(
-  client: SQL,
-  table: string,
-  options: DeleteOptions,
+  options: CommonOptions = {},
 ): Promise<void> {
   const res = await client`
 DELETE FROM ${sql(prefixedTableName(table, options))}

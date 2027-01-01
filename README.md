@@ -59,26 +59,46 @@ Local links pick up source edits on the next Bun run without publishing.
 
 ## Chainable operations
 
-`QueryBuilder.buildQuery` creates a lazy, awaitable operation with typed,
-chainable option helpers. It is independent of SQL, so it can also be used
-for file operations, AWS requests and other async work.
+Use `QueryBuilder.defineQuery(run)` to turn an options-last async function
+into a lazy, chainable query. Setters are inferred from optional, lower-camel-case
+properties on the final parameter, without a separate helper map. All preceding
+positional parameters must be required and fixed-length; group variable inputs
+into arrays and put optional behavior in the options object.
 
 ```ts
 import { QueryBuilder } from "@daniel-price/util";
 
-const withLimit = (options: { limit?: number }, limit: number) => ({
-  ...options,
-  limit,
-});
-
-const list = (items: string[]) =>
-  QueryBuilder.buildQuery(async (options) => items.slice(0, options.limit), {
-    withLimit,
-  });
-
-const result = await list(["a", "b", "c"]).withLimit(2); // ["a", "b"]
+type Options = { limit?: number };
+async function list<T>(items: T[], options: Options = {}): Promise<T[]> {
+  return items.slice(0, options.limit);
+}
+const listBuilder = QueryBuilder.defineQuery(list);
+const direct = await list(["a", "b", "c"], { limit: 2 });
+const chained = await listBuilder(["a", "b", "c"]).withLimit(2);
 ```
 
-Helpers named `withOptionName` return a new options object containing
-`optionName`. Chaining does not mutate the previous builder, and each
-await runs the operation again.
+The proxy creates setters on property access; they are not enumerable. TypeScript
+checks their names and values but untyped callers can set arbitrary option keys.
+Call a setter without a value to clear an optional field.
+
+For custom helpers, use `buildQuery(run, helpers, initialOptions)` and optionally
+`optionHelpers<Options>()(...keys)` to generate selected setters.
+
+**Breaking change:** the SQL functions `select`, `insert`, `update` and
+`deleteAll` are now direct async functions accepting a final optional options
+object. Use their `Builder`-suffixed exports for lazy, chainable operations:
+
+```ts
+await Sql.deleteAll(client, table, {
+  tablePrefix: "prefix",
+  wheres: { id: 1 },
+});
+await Sql.deleteAllBuilder(client, table)
+  .withTablePrefix("prefix")
+  .withWheres({ id: 1 });
+```
+
+Do not pass trailing options to a builder: TypeScript rejects it, but
+JavaScript callers must be migrated before upgrading.
+
+Chaining creates a new builder, and each await runs the operation again.
