@@ -59,44 +59,33 @@ Local links pick up source edits on the next Bun run without publishing.
 
 ## Chainable operations
 
-Use `QueryBuilder.defineQuery(helpers, options => run)` to turn an async
-implementation into a lazy, chainable query. The outer callback receives
-options inferred from the supplied helpers, while the returned function
-preserves its positional arguments and generic result type without annotations
-on options.
+Use `QueryBuilder.defineQuery(run)` to turn an options-first async function
+into a lazy, chainable query. Setters are inferred from optional, lower-camel-case
+properties on the first parameter, without a separate helper map.
 
 ```ts
 import { QueryBuilder } from "@daniel-price/util";
 
 type Options = { limit?: number };
-const { withLimit } = QueryBuilder.optionHelpers<Options>()("limit");
-
-const count = QueryBuilder.defineQuery(
-  { withLimit },
-  (options) =>
-    async (items: string[]): Promise<number> =>
-      items.slice(0, options.limit).length,
-);
-
-const list = QueryBuilder.defineQuery(
-  { withLimit },
-  (options) =>
-    async <T>(items: T[]): Promise<T[]> =>
-      items.slice(0, options.limit),
-);
+async function listInternal<T>(options: Options, items: T[]): Promise<T[]> {
+  return items.slice(0, options.limit);
+}
+const list = QueryBuilder.defineQuery(listInternal);
 const result = await list(["a", "b", "c"]).withLimit(2); // string[]
 ```
 
-Mix generated helpers with custom `withOptionName` functions that return a new
-options object containing `optionName`. Optional option fields can be cleared
-by calling their generated setter without an argument.
+The proxy creates setters on property access; they are not enumerable. TypeScript
+checks their names and values but untyped callers can set arbitrary option keys.
+Call a setter without a value to clear an optional field.
 
-Use `buildQuery(run, helpers, initialOptions)` when you already have bound
-positional arguments.
+For custom helpers, use `buildQuery(run, helpers, initialOptions)` and optionally
+`optionHelpers<Options>()(...keys)` to generate selected setters.
 
 **Breaking change:** SQL `insert` and `deleteAll` no longer accept a trailing
 options object. Set options through chained helpers instead, for example
 `deleteAll(client, table).withTablePrefix("prefix").withWheres({ id: 1 })`.
-Obsolete trailing arguments are rejected before a query is sent.
+Old positional options are compile-time errors. Untyped callers must migrate
+before upgrading: JavaScript ignores extra arguments at runtime, including
+obsolete delete filters.
 
 Chaining creates a new builder, and each await runs the operation again.

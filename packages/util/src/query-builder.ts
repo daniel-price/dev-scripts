@@ -59,21 +59,6 @@ export function buildQuery<Helpers extends HelpersMap, Result>(
   return query as Builder<Result, Helpers>;
 }
 
-/** Define a lazy operation whose implementation closes over inferred options. */
-export function defineQuery<
-  const Helpers extends HelpersMap,
-  Args extends unknown[],
-  Result,
->(
-  helpers: Helpers & { then?: never },
-  makeRun: (
-    options: ExtractOptions<Helpers>,
-  ) => (...args: Args) => Promise<Result>,
-): (...args: Args) => Builder<Result, Helpers> {
-  return (...args) =>
-    buildQuery((options) => makeRun(options)(...args), helpers);
-}
-
 type OptionKeys<Options> = {
   [K in keyof Options & string]: K extends ""
     ? never
@@ -90,6 +75,58 @@ type OptionHelpers<Options extends object, Keys extends OptionKeys<Options>> = {
       : [value: Options[K]]
   ) => Partial<Options> & Pick<Options, K>;
 };
+
+type OptionsBuilder<Result, Options extends object> = Builder<
+  Result,
+  OptionHelpers<Partial<Options>, OptionKeys<Partial<Options>>>
+>;
+
+/**
+ * Define a lazy operation with setters derived from its options parameter.
+ * The options must be optional because the base query starts with no options.
+ * Setter names and values are checked by TypeScript, not at runtime.
+ */
+export function defineQuery<
+  Options extends object,
+  Args extends unknown[],
+  Result,
+>(
+  run: (options: Partial<Options>, ...args: Args) => Promise<Result>,
+): (...args: Args) => OptionsBuilder<Result, Options> {
+  return (...args) => {
+    const build = (
+      options: Partial<Options>,
+    ): OptionsBuilder<Result, Options> => {
+      const query: PromiseLike<Result> = {
+        then: (onfulfilled, onrejected) =>
+          run(options, ...args).then(onfulfilled, onrejected),
+      };
+
+      return new Proxy(query, {
+        get(target, key, receiver): unknown {
+          if (
+            typeof key === "string" &&
+            key.startsWith("with") &&
+            key.length > 4
+          ) {
+            const suffix = key.slice(4);
+            const optionKey = suffix.charAt(0).toLowerCase() + suffix.slice(1);
+            if (
+              suffix ===
+              optionKey.charAt(0).toUpperCase() + optionKey.slice(1)
+            ) {
+              return (value?: unknown): OptionsBuilder<Result, Options> =>
+                build({ ...options, [optionKey]: value });
+            }
+          }
+          return Reflect.get(target, key, receiver);
+        },
+      }) as OptionsBuilder<Result, Options>;
+    };
+
+    return build({});
+  };
+}
 
 /** Generate immutable setters for selected, lower-camel-case option keys. */
 export function optionHelpers<Options extends object>(): <
