@@ -84,6 +84,8 @@ For custom helpers, use `buildQuery(run, helpers, initialOptions)` and optionall
 **Breaking change:** SQL `insert` and `deleteAll` no longer accept a trailing
 options object. Set options through chained helpers instead, for example
 `deleteAll(client, table).withTablePrefix("prefix").withWheres({ id: 1 })`.
-Obsolete trailing arguments are rejected before a query is sent.
+Old positional options are compile-time errors. Untyped callers must migrate
+before upgrading: JavaScript ignores extra arguments at runtime, including
+obsolete delete filters.
 
 Chaining creates a new builder, and each await runs the operation again.

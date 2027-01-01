@@ -75,17 +75,12 @@ describe("Sql.deleteAll", () => {
     const statements = env.flushStatements();
     expectSqlStatements(statements, [`DELETE FROM "${table}" WHERE "id" = $1`]);
     expectParamStatements(statements, [[2]]);
-  });
 
-  it("rejects obsolete trailing filters without deleting any rows", async () => {
-    // @ts-expect-error old positional options are no longer supported; simulate a JS caller
-    const query = deleteAll(env.client, table, { wheres: { id: 2 } });
-    await expect(Promise.resolve(query)).rejects.toThrow(
-      "no longer accepts trailing options",
-    );
-    expect(env.flushStatements()).toEqual([]);
-    const result = await select(env.client, table, personRuntype);
-    expect(result.count).toBe(2);
+    const _typechecks = (): void => {
+      // @ts-expect-error old positional options are no longer supported
+      void deleteAll(env.client, table, { wheres: { id: 2 } });
+    };
+    void _typechecks;
   });
 
   it("removes every row when no WHERE clause is provided", async () => {

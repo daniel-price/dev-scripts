@@ -4,7 +4,6 @@ import {
   beforeAll,
   beforeEach,
   describe,
-  expect,
   it,
 } from "bun:test";
 
@@ -83,22 +82,10 @@ describe("Sql.insert", () => {
     const _typechecks = (): void => {
       // @ts-expect-error items must match the explicit generic argument
       void insert<{ id: number }>(env.client, table, [{ id: "1" }]);
+      // @ts-expect-error old positional options are no longer supported
+      void insert(env.client, table, [{ id: 1 }], { tablePrefix: "insert" });
     };
     void _typechecks;
-  });
-
-  it("rejects obsolete trailing options before issuing a query", async () => {
-    const query = insert(
-      env.client,
-      table,
-      [{ id: 1, name: "name_1", age: 10 }],
-      // @ts-expect-error old positional options are no longer supported; simulate a JS caller
-      { tablePrefix: "insert" },
-    );
-    await expect(Promise.resolve(query)).rejects.toThrow(
-      "no longer accepts trailing options",
-    );
-    expect(env.flushStatements()).toEqual([]);
   });
 
   it("parameterizes a multi-row insert with one flat bind param list", async () => {
