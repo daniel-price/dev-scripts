@@ -8,6 +8,7 @@ import {
   ListBucketsCommand,
   paginateListObjectsV2,
   S3Client,
+  S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { Async, ChangeItems, Logger, Util } from "@daniel-price/util";
 import { changeItems } from "@daniel-price/util/src/change-items";
@@ -244,8 +245,15 @@ export async function headObject(
   try {
     await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // HEAD has no error body; a 403 is ambiguous without ListBucket permission.
+    if (
+      error instanceof S3ServiceException &&
+      error.$metadata.httpStatusCode === 404
+    ) {
+      return false;
+    }
+    throw error;
   }
 }
 
