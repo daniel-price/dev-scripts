@@ -6,24 +6,16 @@ export function stringify(obj: string | object, prettyPrint = true): string {
     if (typeof obj === "string") return obj;
     if (prettyPrint) return JSON.stringify(obj, replacer, 2);
     return JSON.stringify(obj);
-  } catch {
-    Logger.error("Unable to stringify json", obj);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    Logger.error("Unable to stringify json", error);
     return "--NULL--";
   }
 }
 
 export function parse<T>(jsonString: string, runtype: R.Runtype.Core<T>): T {
-  try {
-    const parsed = JSON.parse(jsonString, reviver);
-    return R.assertType(runtype, parsed);
-  } catch (e) {
-    Logger.error("Unable to parse json string", {
-      jsonString,
-      type: typeof jsonString,
-      runtype,
-    });
-    throw e;
-  }
+  const parsed = JSON.parse(jsonString, reviver);
+  return R.assertType(runtype, parsed);
 }
 
 export function parseArray<T>(

@@ -21,6 +21,7 @@ export async function changeItems<T extends string | object>(
     try {
       await changeFn(item);
     } catch (e) {
+      // Batch boundary: report this failure and continue with the other items.
       Logger.error(`${description} failed for ${value}:`, e);
       allSuccessful = false;
     }

@@ -39,8 +39,9 @@ function parseByteArray(input: string): number[] {
     if (Array.isArray(parsed)) {
       return parsed as number[];
     }
-  } catch {
-    // not JSON — parse as comma-separated bytes
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    // Not JSON — parse as comma-separated bytes.
   }
 
   return trimmed.split(",").map((s) => parseInt(s.trim(), 10));

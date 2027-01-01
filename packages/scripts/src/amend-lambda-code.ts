@@ -151,6 +151,7 @@ async function removeFromRecentlyOpenedFiles(
       { key: "history.recentlyOpenedPathsList" },
     );
   } catch (error) {
+    // Best-effort cleanup must not undo the completed code download.
     Logger.error("Failed to remove from recently opened files:", error, {
       vsCodeDbPath,
       downloadPath,

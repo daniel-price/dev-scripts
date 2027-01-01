@@ -19,15 +19,10 @@ export function awsProxy<T extends object>(obj: T): T {
               params,
             });
             const result = await retry(() => {
-              try {
-                Logger.debug(`Executing AWS command`, { command, params });
-                const res = Reflect.apply(targetMethod, thisArg, argArray);
-                Logger.debug(`AWS command executed`, { command, params });
-                return res;
-              } catch (e) {
-                Logger.error("Error executing AWS command", e);
-                throw e;
-              }
+              Logger.debug(`Executing AWS command`, { command, params });
+              const res = Reflect.apply(targetMethod, thisArg, argArray);
+              Logger.debug(`AWS command executed`, { command, params });
+              return res;
             });
             Logger.debug(`${target.constructor.name}.send completed`, {
               command,
