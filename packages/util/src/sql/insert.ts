@@ -1,30 +1,15 @@
-import { defineQuery, ExtractOptions } from "../query-builder";
-import {
-  prefixedTableName,
-  SQL,
-  sql,
-  withTablePrefix,
-  withWheres,
-} from "./util";
+import { defineQuery } from "../query-builder";
+import { prefixedTableName, SQL, sql, CommonOptions } from "./util";
 
-const helpers = { withTablePrefix, withWheres };
+export const insertBuilder = defineQuery(insert);
 
-export const insert = defineQuery(
-  helpers,
-  async <T>(
-    options: ExtractOptions<typeof helpers>,
-    client: SQL,
-    table: string,
-    items: Array<T>,
-    ...unexpected: never[]
-  ): Promise<void> => {
-    if (unexpected.length) {
-      throw new TypeError(
-        "Sql.insert no longer accepts trailing options; use chained helpers.",
-      );
-    }
-    await client`
+export async function insert<T>(
+  client: SQL,
+  table: string,
+  items: Array<T>,
+  options: CommonOptions = {},
+): Promise<void> {
+  await client`
 INSERT INTO ${sql(prefixedTableName(table, options))}
 ${sql(items)}`;
-  },
-);
+}

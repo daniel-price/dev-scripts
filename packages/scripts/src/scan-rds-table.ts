@@ -19,7 +19,7 @@ export default defineScript({
   },
   run: async (args) => {
     const client = getSqlClient();
-    const items = await Sql.select(
+    const items = await Sql.selectBuilder(
       client,
       args.table,
       R.Record(R.String, R.Unknown),

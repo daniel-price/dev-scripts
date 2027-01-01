@@ -1,14 +1,18 @@
+import { Prettify } from "./types";
+
 type HelpersMap = Record<string, (...args: never[]) => unknown>;
 
-type Builder<Result, Helpers> = PromiseLike<Result> & {
-  [K in keyof Helpers]: Helpers[K] extends (
-    options: never,
-    ...args: infer Args
-  ) => unknown
-    ? (...args: Args) => Builder<Result, Helpers>
-    : never;
-};
-export type ExtractOptions<T> = {
+type Builder<Result, Helpers> = Prettify<
+  PromiseLike<Result> & {
+    [K in keyof Helpers]: Helpers[K] extends (
+      options: never,
+      ...args: infer Args
+    ) => unknown
+      ? (...args: Args) => Builder<Result, Helpers>
+      : never;
+  }
+>;
+export type ExtractOptions<T> = Prettify<{
   [
     K in keyof T as K extends `with${infer Name}` ? Uncapitalize<Name> : never
   ]?: T[K] extends (...args: never[]) => infer R
@@ -16,7 +20,7 @@ export type ExtractOptions<T> = {
       ? R[Uncapitalize<K extends `with${infer Name}` ? Name : never> & keyof R]
       : never
     : never;
-};
+}>;
 
 /**
  * Builds a lazy, awaitable operation with chainable option helpers.
@@ -55,21 +59,6 @@ export function buildQuery<Helpers extends HelpersMap, Result>(
   return query as Builder<Result, Helpers>;
 }
 
-/** Define a lazy operation from an options-first implementation. */
-export function defineQuery<
-  Helpers extends HelpersMap,
-  Args extends unknown[],
-  Result,
->(
-  helpers: Helpers & { then?: never },
-  run: (
-    options: NoInfer<ExtractOptions<Helpers>>,
-    ...args: Args
-  ) => Promise<Result>,
-): (...args: Args) => Builder<Result, Helpers> {
-  return (...args) => buildQuery((options) => run(options, ...args), helpers);
-}
-
 type OptionKeys<Options> = {
   [K in keyof Options & string]: K extends ""
     ? never
@@ -86,6 +75,66 @@ type OptionHelpers<Options extends object, Keys extends OptionKeys<Options>> = {
       : [value: Options[K]]
   ) => Partial<Options> & Pick<Options, K>;
 };
+
+type OptionsBuilder<Result, Options extends object> = Builder<
+  Result,
+  OptionHelpers<Partial<Options>, OptionKeys<Partial<Options>>>
+>;
+
+// A final options argument can only be appended safely after a fixed tuple.
+type FixedArgs<Args extends unknown[]> = number extends Args["length"]
+  ? never
+  : Args extends Required<Args>
+    ? Args
+    : never;
+
+/**
+ * Define a lazy operation with setters derived from its final options parameter.
+ * Positional arguments must be required and fixed-length; otherwise the
+ * returned builder is not callable. The options must have no required fields.
+ * Setter names and values are checked by TypeScript, not at runtime.
+ */
+export function defineQuery<
+  Options extends object,
+  Args extends unknown[],
+  Result,
+>(
+  run: (...args: [...Args, options: Partial<Options>]) => Promise<Result>,
+): (...args: FixedArgs<Args>) => OptionsBuilder<Result, Options> {
+  return (...args: Args) => {
+    const build = (
+      options: Partial<Options>,
+    ): OptionsBuilder<Result, Options> => {
+      const query: PromiseLike<Result> = {
+        then: (onfulfilled, onrejected) =>
+          run(...args, options).then(onfulfilled, onrejected),
+      };
+
+      return new Proxy(query, {
+        get(target, key, receiver): unknown {
+          if (
+            typeof key === "string" &&
+            key.startsWith("with") &&
+            key.length > 4
+          ) {
+            const suffix = key.slice(4);
+            const optionKey = suffix.charAt(0).toLowerCase() + suffix.slice(1);
+            if (
+              suffix ===
+              optionKey.charAt(0).toUpperCase() + optionKey.slice(1)
+            ) {
+              return (value?: unknown): OptionsBuilder<Result, Options> =>
+                build({ ...options, [optionKey]: value });
+            }
+          }
+          return Reflect.get(target, key, receiver);
+        },
+      }) as OptionsBuilder<Result, Options>;
+    };
+
+    return build({});
+  };
+}
 
 /** Generate immutable setters for selected, lower-camel-case option keys. */
 export function optionHelpers<Options extends object>(): <

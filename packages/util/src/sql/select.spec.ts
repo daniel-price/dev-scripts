@@ -8,7 +8,7 @@ import {
   it,
 } from "bun:test";
 
-import { select } from "./select";
+import { select, selectBuilder } from "./select";
 import {
   expectParamStatements,
   expectSqlStatements,
@@ -20,6 +20,7 @@ import {
 import {
   createPersonTable,
   dropTable,
+  Person,
   personRuntype,
   seedPeople,
   uniqueTableName,
@@ -57,8 +58,8 @@ describe("Sql.select", () => {
     await seedPeople(env.client, table, [{ id: 1, name: "name_1", age: 10 }]);
     env.flushStatements();
 
-    const result = await select(env.client, table, personRuntype).withWheres({
-      id: 1,
+    const result = await select(env.client, table, personRuntype, {
+      wheres: { id: 1 },
     });
 
     // Bun versions can report either null or zero for SELECT's affectedRows.
@@ -74,7 +75,7 @@ describe("Sql.select", () => {
   it("hides non-runtyped fields from the record type", async () => {
     await seedPeople(env.client, table, [{ id: 1, name: "name_1", age: 10 }]);
 
-    const result = await select(env.client, table, personRuntype);
+    const result = await selectBuilder(env.client, table, personRuntype);
 
     for (const record of result.records) {
       expect(record.age).toBeTypeOf("number");
@@ -91,7 +92,11 @@ describe("Sql.select", () => {
       ]);
       env.flushStatements();
 
-      const result = await select(env.client, table, personRuntype).withWheres({
+      const result = await selectBuilder(
+        env.client,
+        table,
+        personRuntype,
+      ).withWheres({
         age: 20,
       });
 
@@ -112,7 +117,9 @@ describe("Sql.select", () => {
       env.flushStatements();
 
       try {
-        await select(env.client, bare, personRuntype).withTablePrefix("stage");
+        await selectBuilder(env.client, bare, personRuntype).withTablePrefix(
+          "stage",
+        );
 
         expectSqlStatements(env.flushStatements(), [
           `SELECT * FROM "${prefixed}"`,
@@ -124,11 +131,19 @@ describe("Sql.select", () => {
   });
 
   it("exposes builder methods with correct types", () => {
-    const q = select(env.client, table, personRuntype);
+    const q = selectBuilder(env.client, table, personRuntype);
 
     // Type-only checks: this function is never called.
     const _typechecks = (): void => {
       // Valid usage
+      void selectBuilder<Person>(env.client, table, personRuntype);
+      void select<Person>(env.client, table, personRuntype, {
+        wheres: { id: 1 },
+      });
+      // @ts-expect-error direct functions return a Promise, not a builder
+      void select(env.client, table, personRuntype).withWheres({ id: 1 });
+      // @ts-expect-error the runtype must match the explicit generic argument
+      void selectBuilder<string>(env.client, table, personRuntype);
       void q.withWheres({ id: 1 });
       void q.withWheres({ id: 1, name: "x" });
       void q.withTablePrefix("p");

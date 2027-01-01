@@ -4,25 +4,23 @@ import {
   prefixedTableName,
   SQL,
   sql,
-  withTablePrefix,
-  withWheres,
+  CommonOptions,
 } from "./util";
 
-export const update = defineQuery(
-  { withTablePrefix, withWheres },
-  async (
-    options,
-    client: SQL,
-    table: string,
-    set: Record<string, unknown>,
-  ): Promise<void> => {
-    const setClause = Object.entries(set)
-      .map(([key, value]) => sql`${sql(key)} = ${value}`)
-      .reduce((prev, curr) => sql`${prev}, ${curr}`);
+export const updateBuilder = defineQuery(update);
 
-    await client`
+export async function update(
+  client: SQL,
+  table: string,
+  set: Record<string, unknown>,
+  options: CommonOptions = {},
+): Promise<void> {
+  const setClause = Object.entries(set)
+    .map(([key, value]) => sql`${sql(key)} = ${value}`)
+    .reduce((prev, curr) => sql`${prev}, ${curr}`);
+
+  await client`
 UPDATE ${sql(prefixedTableName(table, options))}
 SET ${setClause}
 ${constructWhere(options.wheres)}`;
-  },
-);
+}
