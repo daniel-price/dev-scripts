@@ -21,6 +21,7 @@ export {
 } from "./src/errors";
 export * as Execute from "./src/execute";
 export * as FileUtil from "./src/file";
+export * as Format from "./src/format";
 export * as Http from "./src/http";
 export * as Json from "./src/json";
 export * as Logger from "./src/logger";

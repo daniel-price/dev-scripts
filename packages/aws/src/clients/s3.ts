@@ -94,6 +94,7 @@ export async function deleteBucket(
     );
     if (handled) return true;
 
+    // Boolean API: report the failure rather than pretending the deletion succeeded.
     Logger.error(`Error deleting bucket ${bucket}`, e);
     return false;
   }

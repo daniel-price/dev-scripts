@@ -1,5 +1,4 @@
-import { Clipboard, Json, Logger, R } from "@daniel-price/util";
-import { format } from "oxfmt";
+import { Clipboard, Format, Json, Logger, R } from "@daniel-price/util";
 
 import { clipboard } from "./args";
 import { defineScript } from "./script";
@@ -26,22 +25,13 @@ function formatString(str: string): string {
   return res;
 }
 
-async function formatGraphql(str: string): Promise<string> {
-  try {
-    const { code, errors } = await format("clipboard.graphql", str, {
-      printWidth: 80,
-    });
-    return errors.length === 0 ? code : str;
-  } catch {
-    return str;
-  }
-}
-
 function formatJson(str: string): string {
   try {
     return Json.stringify(JSON.parse(str));
-  } catch {
-    return str;
+  } catch (error) {
+    // The input may be non-JSON; this is normal during format detection.
+    if (error instanceof SyntaxError) return str;
+    throw error;
   }
 }
 
@@ -52,7 +42,7 @@ const formatters: Array<{
   handler: Formatter;
 }> = [
   { handler: formatString },
-  { handler: formatGraphql },
+  { handler: Format.graphql },
   { handler: formatJson },
 ];
 

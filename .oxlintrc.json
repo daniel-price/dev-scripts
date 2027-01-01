@@ -44,7 +44,7 @@
       {
         "argsIgnorePattern": "^_",
         "varsIgnorePattern": "^_",
-        "caughtErrorsIgnorePattern": "^_"
+        "caughtErrors": "all"
       }
     ],
     "typescript/no-wrapper-object-types": [2],
@@ -62,12 +62,16 @@
         "checkThenables": true
       }
     ],
-    "typescript/no-misused-promises": [2]
+    "typescript/no-misused-promises": [2],
+    "eslint/no-empty": "error",
+    "eslint/no-useless-catch": "error",
+    "error-policy/require-catch-binding": "error"
   },
   "ignorePatterns": [
     "**/.*",
     "**/dist/**",
     "**/node_modules/**",
     "**/dentally-*"
-  ]
+  ],
+  "jsPlugins": ["./.oxlint-error-policy.mjs"]
 }
