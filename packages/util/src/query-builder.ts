@@ -67,7 +67,7 @@ export function defineQuery<
 >(
   helpers: Helpers & { then?: never },
   makeRun: (
-    options: NoInfer<ExtractOptions<Helpers>>,
+    options: ExtractOptions<Helpers>,
   ) => (...args: Args) => Promise<Result>,
 ): (...args: Args) => Builder<Result, Helpers> {
   return (...args) =>

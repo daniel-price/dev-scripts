@@ -219,6 +219,12 @@ describe("defineQuery", () => {
       void read<string>([1]);
       // @ts-expect-error only selected helpers are available
       void base.withRange(1, 2);
+      void defineQuery(
+        { withLimit: helpers.withLimit },
+        // @ts-expect-error callback cannot override the helper's option type
+        (options: { limit: string }) => async (): Promise<string> =>
+          options.limit,
+      );
     };
     void _typechecks;
   });
