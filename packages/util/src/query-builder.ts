@@ -59,23 +59,8 @@ export function buildQuery<Helpers extends HelpersMap, Result>(
   return query as Builder<Result, Helpers>;
 }
 
-/** Define a lazy operation from an options-first implementation. */
+/** Define a lazy operation whose implementation closes over inferred options. */
 export function defineQuery<
-  Helpers extends HelpersMap,
-  Args extends unknown[],
-  Result,
->(
-  helpers: Helpers & { then?: never },
-  run: (
-    options: NoInfer<ExtractOptions<Helpers>>,
-    ...args: Args
-  ) => Promise<Result>,
-): (...args: Args) => Builder<Result, Helpers> {
-  return (...args) => buildQuery((options) => run(options, ...args), helpers);
-}
-
-/** Define a lazy operation whose generic implementation closes over inferred options. */
-export function defineScopedQuery<
   const Helpers extends HelpersMap,
   Args extends unknown[],
   Result,

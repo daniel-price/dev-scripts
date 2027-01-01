@@ -79,6 +79,12 @@ describe("Sql.insert", () => {
       `INSERT INTO "${table}" ("id", "name", "age") VALUES($1, $2, $3)`,
     ]);
     expectParamStatements(statements, [[1, "name_1", 10]]);
+
+    const _typechecks = (): void => {
+      // @ts-expect-error items must match the explicit generic argument
+      void insert<{ id: number }>(env.client, table, [{ id: "1" }]);
+    };
+    void _typechecks;
   });
 
   it("rejects obsolete trailing options before issuing a query", async () => {

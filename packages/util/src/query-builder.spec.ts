@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import {
   buildQuery,
   defineQuery,
-  defineScopedQuery,
   ExtractOptions,
   optionHelpers,
 } from "./query-builder";
@@ -95,10 +94,14 @@ describe("defineQuery", () => {
     let calls = 0;
     const read = defineQuery(
       helpers,
-      async (options, prefix = "default", ...items: string[]) => {
-        calls++;
-        return [prefix, ...items.slice(0, options.limit)];
-      },
+      (options) =>
+        async (
+          prefix: string = "default",
+          ...items: string[]
+        ): Promise<string[]> => {
+          calls++;
+          return [prefix, ...items.slice(0, options.limit)];
+        },
     );
     const query = read("prefix", "a", "b").withLimit(1);
     expect(calls).toBe(0);
@@ -110,10 +113,9 @@ describe("defineQuery", () => {
   it("preserves generic argument and result relationships", async () => {
     const direct = defineQuery(
       helpers,
-      async <T>(
-        _options: ExtractOptions<typeof helpers>,
-        item: T,
-      ): Promise<T> => item,
+      () =>
+        async <T>(item: T): Promise<T> =>
+          item,
     );
 
     const text: string = await direct("a").withLimit(3);
@@ -136,23 +138,32 @@ describe("defineQuery", () => {
   it("reuses helpers across operations with different signatures", async () => {
     const count = defineQuery(
       { withLimit: helpers.withLimit },
-      async (options, values: string[]) => {
-        const limit: number | undefined = options.limit;
-        const _typechecks = (): void => {
-          // @ts-expect-error options infer only selected helpers
-          void options.range;
-        };
-        void _typechecks;
-        return values.slice(0, limit).length;
-      },
+      (options) =>
+        async (values: string[]): Promise<number> => {
+          const limit: number | undefined = options.limit;
+          const _typechecks = (): void => {
+            // @ts-expect-error options infer only selected helpers
+            void options.range;
+          };
+          void _typechecks;
+          return values.slice(0, limit).length;
+        },
     );
     const range = defineQuery(
       { withRange: helpers.withRange },
-      async (options, start: number, end: number) => ({
-        start,
-        end,
-        range: options.range,
-      }),
+      (options) =>
+        async (
+          start: number,
+          end: number,
+        ): Promise<{
+          start: number;
+          end: number;
+          range: typeof options.range;
+        }> => ({
+          start,
+          end,
+          range: options.range,
+        }),
     );
 
     expect(await count(["a", "b"]).withLimit(1)).toBe(1);
@@ -169,12 +180,10 @@ describe("defineQuery", () => {
     };
     void _typechecks;
   });
-});
 
-describe("defineScopedQuery", () => {
   it("infers options and generic results while preserving lazy, independent chains", async () => {
     let calls = 0;
-    const read = defineScopedQuery(
+    const read = defineQuery(
       { withLimit: helpers.withLimit },
       (options) =>
         async <T>(items: T[]): Promise<T[]> => {
@@ -225,7 +234,10 @@ describe("optionHelpers", () => {
   const allHelpers = { ...generated, withRange: helpers.withRange };
 
   it("generates chainable setters and supports custom helpers", async () => {
-    const read = defineQuery(allHelpers, async (options) => options);
+    const read = defineQuery(
+      allHelpers,
+      (options) => async (): Promise<typeof options> => options,
+    );
     const base = read().withLimit(2);
     const chain = base.withFormat("json").withRange(3, 4);
     expect(await chain).toEqual({ limit: 2, format: "json", range: [3, 4] });
@@ -238,7 +250,10 @@ describe("optionHelpers", () => {
   });
 
   it("types selected keys and optional/required setter arguments", () => {
-    const query = defineQuery(allHelpers, async (options) => options)();
+    const query = defineQuery(
+      allHelpers,
+      (options) => async (): Promise<typeof options> => options,
+    )();
     const _typechecks = (): void => {
       void query.withLimit();
       void query.withFormat("text");
@@ -261,10 +276,11 @@ describe("defineQuery positional objects", () => {
   it("does not interpret positional objects as options", async () => {
     const read = defineQuery(
       helpers,
-      async <T>(options: ExtractOptions<typeof helpers>, item: T) => ({
-        item,
-        options,
-      }),
+      (options) =>
+        async <T>(item: T): Promise<{ item: T; options: typeof options }> => ({
+          item,
+          options,
+        }),
     );
     const item = { limit: 99 };
 

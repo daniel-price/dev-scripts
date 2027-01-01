@@ -1,4 +1,4 @@
-import { defineScopedQuery } from "../query-builder";
+import { defineQuery } from "../query-builder";
 import * as R from "../runtypes";
 import {
   constructWhere,
@@ -16,7 +16,7 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-export const select = defineScopedQuery(
+export const select = defineQuery(
   { withTablePrefix, withWheres },
   (options) =>
     async <T>(

@@ -59,30 +59,30 @@ Local links pick up source edits on the next Bun run without publishing.
 
 ## Chainable operations
 
-Use `QueryBuilder.defineQuery` to turn an options-first async implementation
-into a lazy, awaitable operation without repeating its arguments or result type.
-Declare each operation’s supported helpers first and infer its options directly
-in a non-generic inline implementation. Generic callbacks require an explicit
-options annotation; derive it from the same helper map with `ExtractOptions`
-so the options shape is not repeated.
+Use `QueryBuilder.defineQuery(helpers, options => run)` to turn an async
+implementation into a lazy, chainable query. The outer callback receives
+options inferred from the supplied helpers, while the returned function
+preserves its positional arguments and generic result type without annotations
+on options.
 
 ```ts
 import { QueryBuilder } from "@daniel-price/util";
 
 type Options = { limit?: number };
-const helpers = QueryBuilder.optionHelpers<Options>()("limit");
+const { withLimit } = QueryBuilder.optionHelpers<Options>()("limit");
 
 const count = QueryBuilder.defineQuery(
-  helpers,
-  async (options, items: string[]) => items.slice(0, options.limit).length,
+  { withLimit },
+  (options) =>
+    async (items: string[]): Promise<number> =>
+      items.slice(0, options.limit).length,
 );
 
 const list = QueryBuilder.defineQuery(
-  helpers,
-  async <T>(
-    options: QueryBuilder.ExtractOptions<typeof helpers>,
-    items: T[],
-  ): Promise<T[]> => items.slice(0, options.limit),
+  { withLimit },
+  (options) =>
+    async <T>(items: T[]): Promise<T[]> =>
+      items.slice(0, options.limit),
 );
 const result = await list(["a", "b", "c"]).withLimit(2); // string[]
 ```
@@ -91,12 +91,7 @@ Mix generated helpers with custom `withOptionName` functions that return a new
 options object containing `optionName`. Optional option fields can be cleared
 by calling their generated setter without an argument.
 
-For generic implementations, `defineScopedQuery(helpers, options => run)`
-also infers options without an annotation. The generic function returned by
-the outer callback closes over those options, as used by SQL `select`.
-
-Use `defineQuery(helpers, run)` for a standalone operation and
-`buildQuery(run, helpers, initialOptions)` when you already have bound
+Use `buildQuery(run, helpers, initialOptions)` when you already have bound
 positional arguments.
 
 **Breaking change:** SQL `insert` and `deleteAll` no longer accept a trailing
