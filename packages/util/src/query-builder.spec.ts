@@ -6,6 +6,7 @@ import {
   ExtractOptions,
   optionHelpers,
 } from "./query-builder";
+import * as R from "./runtypes";
 
 const helpers = {
   withLimit: (
@@ -89,19 +90,26 @@ describe("buildQuery", () => {
   });
 });
 
+const limitSchema = R.Object({ limit: R.Number.optional() });
+const rangeSchema = R.Object({ range: R.Tuple(R.Number, R.Number).optional() });
+const readSchema = limitSchema.extend(rangeSchema.fields);
+type LimitOptions = R.Static<typeof limitSchema>;
+type RangeOptions = R.Static<typeof rangeSchema>;
+type ReadOptions = R.Static<typeof readSchema>;
+
 describe("defineQuery", () => {
   it("forwards arguments lazily, including optional and rest arguments", async () => {
     let calls = 0;
     const read = defineQuery(
-      helpers,
-      (options) =>
-        async (
-          prefix: string = "default",
-          ...items: string[]
-        ): Promise<string[]> => {
-          calls++;
-          return [prefix, ...items.slice(0, options.limit)];
-        },
+      async (
+        options: LimitOptions,
+        prefix: string = "default",
+        ...items: string[]
+      ): Promise<string[]> => {
+        calls++;
+        return [prefix, ...items.slice(0, options.limit)];
+      },
+      limitSchema,
     );
     const query = read("prefix", "a", "b").withLimit(1);
     expect(calls).toBe(0);
@@ -112,14 +120,12 @@ describe("defineQuery", () => {
 
   it("preserves generic argument and result relationships", async () => {
     const direct = defineQuery(
-      helpers,
-      () =>
-        async <T>(item: T): Promise<T> =>
-          item,
+      async <T>(_options: ReadOptions, item: T): Promise<T> => item,
+      readSchema,
     );
 
     const text: string = await direct("a").withLimit(3);
-    const value: number = await direct<number>(42).withRange(1, 2);
+    const value: number = await direct<number>(42).withRange([1, 2]);
     expect(text).toBe("a");
     expect(value).toBe(42);
 
@@ -135,69 +141,54 @@ describe("defineQuery", () => {
     void _typechecks;
   });
 
-  it("reuses helpers across operations with different signatures", async () => {
+  it("derives only the options declared by each operation", async () => {
     const count = defineQuery(
-      { withLimit: helpers.withLimit },
-      (options) =>
-        async (values: string[]): Promise<number> => {
-          const limit: number | undefined = options.limit;
-          const _typechecks = (): void => {
-            // @ts-expect-error options infer only selected helpers
-            void options.range;
-          };
-          void _typechecks;
-          return values.slice(0, limit).length;
-        },
+      async (options: LimitOptions, values: string[]): Promise<number> => {
+        const _typechecks = (): void => {
+          // @ts-expect-error options infer only selected keys
+          void options.range;
+        };
+        void _typechecks;
+        return values.slice(0, options.limit).length;
+      },
+      limitSchema,
     );
     const range = defineQuery(
-      { withRange: helpers.withRange },
-      (options) =>
-        async (
-          start: number,
-          end: number,
-        ): Promise<{
-          start: number;
-          end: number;
-          range: typeof options.range;
-        }> => ({
-          start,
-          end,
-          range: options.range,
-        }),
+      async (
+        options: RangeOptions,
+        start: number,
+        end: number,
+      ): Promise<{ start: number; end: number; range?: [number, number] }> => ({
+        start,
+        end,
+        range: options.range,
+      }),
+      rangeSchema,
     );
 
     expect(await count(["a", "b"]).withLimit(1)).toBe(1);
-    expect(await range(3, 4).withRange(1, 2)).toEqual({
+    expect(await range(3, 4).withRange([1, 2])).toEqual({
       start: 3,
       end: 4,
       range: [1, 2],
     });
     const _typechecks = (): void => {
-      // @ts-expect-error count exposes only its declared helper
-      void count(["a"]).withRange(1, 2);
-      // @ts-expect-error range exposes only its declared helper
+      // @ts-expect-error count exposes only its declared option
+      void count(["a"]).withRange([1, 2]);
+      // @ts-expect-error range exposes only its declared option
       void range(3, 4).withLimit(1);
     };
     void _typechecks;
   });
 
-  it("infers options and generic results while preserving lazy, independent chains", async () => {
+  it("infers generic results while preserving lazy, independent chains", async () => {
     let calls = 0;
     const read = defineQuery(
-      { withLimit: helpers.withLimit },
-      (options) =>
-        async <T>(items: T[]): Promise<T[]> => {
-          calls++;
-          const _typechecks = (): void => {
-            // @ts-expect-error options infer only selected helpers
-            void options.range;
-            // @ts-expect-error limit is not a string
-            const invalid: string = options.limit;
-            void invalid;
-          };
-          void _typechecks;
-          return items.slice(0, options.limit);
-        },
+      async <T>(options: LimitOptions, items: T[]): Promise<T[]> => {
+        calls++;
+        return items.slice(0, options.limit);
+      },
+      limitSchema,
     );
     const base = read([1, 2, 3]);
     const limited = base.withLimit(1);
@@ -209,7 +200,8 @@ describe("defineQuery", () => {
     expect(strings).toEqual(["a"]);
     expect(await base).toEqual([1, 2, 3]);
     expect(await limited.withLimit(2)).toEqual([1, 2]);
-    expect(calls).toBe(4);
+    expect(await limited.withLimit()).toEqual([1, 2, 3]);
+    expect(calls).toBe(5);
 
     const _typechecks = (): void => {
       // @ts-expect-error result is a number array, not string array
@@ -217,16 +209,60 @@ describe("defineQuery", () => {
       void invalid;
       // @ts-expect-error explicit generic argument must match
       void read<string>([1]);
-      // @ts-expect-error only selected helpers are available
-      void base.withRange(1, 2);
+      // @ts-expect-error only declared options are available
+      void base.withRange([1, 2]);
+      // @ts-expect-error wrong option value type
+      void base.withLimit("1");
       void defineQuery(
-        { withLimit: helpers.withLimit },
-        // @ts-expect-error callback cannot override the helper's option type
-        (options: { limit: string }) => async (): Promise<string> =>
+        async (_options: object): Promise<number> => 0,
+        // @ts-expect-error required options cannot default to an empty object
+        R.Object({ limit: R.Number }),
+      );
+      void defineQuery(
+        // @ts-expect-error callback cannot override the schema's option type
+        async (options: { limit?: string }): Promise<string | undefined> =>
           options.limit,
+        limitSchema,
       );
     };
     void _typechecks;
+  });
+
+  it("propagates errors and supports then", async () => {
+    const error = new Error("operation failed");
+    const read = defineQuery(async (options: LimitOptions): Promise<number> => {
+      if (options.limit === 0) throw error;
+      return options.limit ?? 2;
+    }, limitSchema);
+    expect(await read().then((value) => value * 2)).toBe(4);
+    await expect(Promise.resolve(read().withLimit(0))).rejects.toBe(error);
+    expect(
+      await read()
+        .withLimit(0)
+        .then(null, (reason) => reason),
+    ).toBe(error);
+  });
+
+  it("exposes only schema-defined setters and validates options before execution", async () => {
+    let calls = 0;
+    const read = defineQuery(
+      async (options: LimitOptions): Promise<LimitOptions> => {
+        calls++;
+        return options;
+      },
+      limitSchema,
+    );
+    const base = read();
+    expect(Object.keys(base)).toContain("withLimit");
+    expect(Reflect.get(base, "withUnknown")).toBeUndefined();
+
+    // @ts-expect-error simulate an untyped JavaScript caller
+    const invalid = base.withLimit("nope");
+    await expect(Promise.resolve(invalid)).rejects.toThrow();
+    expect(calls).toBe(0);
+    expect(await base.withLimit(2)).toEqual({ limit: 2 });
+    expect(await base.withLimit(2).withLimit()).toEqual({});
+    expect(calls).toBe(2);
   });
 });
 
@@ -240,11 +276,9 @@ describe("optionHelpers", () => {
   const allHelpers = { ...generated, withRange: helpers.withRange };
 
   it("generates chainable setters and supports custom helpers", async () => {
-    const read = defineQuery(
-      allHelpers,
-      (options) => async (): Promise<typeof options> => options,
+    const base = buildQuery(async (options) => options, allHelpers).withLimit(
+      2,
     );
-    const base = read().withLimit(2);
     const chain = base.withFormat("json").withRange(3, 4);
     expect(await chain).toEqual({ limit: 2, format: "json", range: [3, 4] });
     expect(await base).toEqual({ limit: 2 });
@@ -256,10 +290,7 @@ describe("optionHelpers", () => {
   });
 
   it("types selected keys and optional/required setter arguments", () => {
-    const query = defineQuery(
-      allHelpers,
-      (options) => async (): Promise<typeof options> => options,
-    )();
+    const query = buildQuery(async (options) => options, allHelpers);
     const _typechecks = (): void => {
       void query.withLimit();
       void query.withFormat("text");
@@ -281,17 +312,16 @@ describe("optionHelpers", () => {
 describe("defineQuery positional objects", () => {
   it("does not interpret positional objects as options", async () => {
     const read = defineQuery(
-      helpers,
-      (options) =>
-        async <T>(item: T): Promise<{ item: T; options: typeof options }> => ({
-          item,
-          options,
-        }),
+      async <T>(
+        options: ReadOptions,
+        item: T,
+      ): Promise<{ item: T; options: ReadOptions }> => ({ item, options }),
+      readSchema,
     );
     const item = { limit: 99 };
 
     expect(await read(item)).toEqual({ item, options: {} });
-    expect(await read(item).withLimit(2).withRange(1, 4)).toEqual({
+    expect(await read(item).withLimit(2).withRange([1, 4])).toEqual({
       item,
       options: { limit: 2, range: [1, 4] },
     });

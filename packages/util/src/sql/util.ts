@@ -1,16 +1,17 @@
 import { SQL, sql } from "bun";
 
-import { optionHelpers } from "../query-builder";
 import * as R from "../runtypes";
 
 export { SQL, sql };
 
 export type Wheres = Record<string, unknown>;
 
-export type CommonOptions = {
-  tablePrefix?: string;
-  wheres?: Wheres;
-};
+export const commonOptionsSchema = R.Object({
+  tablePrefix: R.String.optional(),
+  wheres: R.Record(R.String, R.Unknown).optional(),
+});
+
+export type CommonOptions = R.Static<typeof commonOptionsSchema>;
 
 export const defaultRowRuntype: R.Runtype.Core<Record<string, unknown>> =
   R.Record(R.String, R.Unknown);
@@ -33,8 +34,3 @@ export function constructWhere(wheres?: Wheres): Bun.SQLQuery {
         )}`
     : sql``;
 }
-
-export const { withTablePrefix, withWheres } = optionHelpers<CommonOptions>()(
-  "tablePrefix",
-  "wheres",
-);

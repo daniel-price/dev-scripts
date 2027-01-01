@@ -59,40 +59,28 @@ Local links pick up source edits on the next Bun run without publishing.
 
 ## Chainable operations
 
-Use `QueryBuilder.defineQuery(helpers, options => run)` to turn an async
-implementation into a lazy, chainable query. The outer callback receives
-options inferred from the supplied helpers, while the returned function
-preserves its positional arguments and generic result type without annotations
-on options.
+Use `QueryBuilder.defineQuery(run, schema)` to turn an options-first async
+function into a lazy, chainable query. The Runtype object schema is the single
+source for the optional options type and the generated, enumerable setters.
 
 ```ts
-import { QueryBuilder } from "@daniel-price/util";
+import { QueryBuilder, R } from "@daniel-price/util";
 
-type Options = { limit?: number };
-const { withLimit } = QueryBuilder.optionHelpers<Options>()("limit");
-
-const count = QueryBuilder.defineQuery(
-  { withLimit },
-  (options) =>
-    async (items: string[]): Promise<number> =>
-      items.slice(0, options.limit).length,
-);
-
-const list = QueryBuilder.defineQuery(
-  { withLimit },
-  (options) =>
-    async <T>(items: T[]): Promise<T[]> =>
-      items.slice(0, options.limit),
-);
+const optionsSchema = R.Object({ limit: R.Number.optional() });
+type Options = R.Static<typeof optionsSchema>;
+async function listInternal<T>(options: Options, items: T[]): Promise<T[]> {
+  return items.slice(0, options.limit);
+}
+const list = QueryBuilder.defineQuery(listInternal, optionsSchema);
 const result = await list(["a", "b", "c"]).withLimit(2); // string[]
 ```
 
-Mix generated helpers with custom `withOptionName` functions that return a new
-options object containing `optionName`. Optional option fields can be cleared
-by calling their generated setter without an argument.
+Only declared, lower-camel-case string keys have setters. Calling a setter
+without a value removes that optional field. The schema validates the options
+before every execution, including values supplied by untyped callers.
 
-Use `buildQuery(run, helpers, initialOptions)` when you already have bound
-positional arguments.
+For custom helpers, use `buildQuery(run, helpers, initialOptions)` and optionally
+`optionHelpers<Options>()(...keys)` to generate selected setters.
 
 **Breaking change:** SQL `insert` and `deleteAll` no longer accept a trailing
 options object. Set options through chained helpers instead, for example

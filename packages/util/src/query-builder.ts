@@ -1,3 +1,4 @@
+import * as R from "./runtypes";
 import { Prettify } from "./types";
 
 type HelpersMap = Record<string, (...args: never[]) => unknown>;
@@ -59,21 +60,6 @@ export function buildQuery<Helpers extends HelpersMap, Result>(
   return query as Builder<Result, Helpers>;
 }
 
-/** Define a lazy operation whose implementation closes over inferred options. */
-export function defineQuery<
-  const Helpers extends HelpersMap,
-  Args extends unknown[],
-  Result,
->(
-  helpers: Helpers & { then?: never },
-  makeRun: (
-    options: ExtractOptions<Helpers>,
-  ) => (...args: Args) => Promise<Result>,
-): (...args: Args) => Builder<Result, Helpers> {
-  return (...args) =>
-    buildQuery((options) => makeRun(options)(...args), helpers);
-}
-
 type OptionKeys<Options> = {
   [K in keyof Options & string]: K extends ""
     ? never
@@ -90,6 +76,81 @@ type OptionHelpers<Options extends object, Keys extends OptionKeys<Options>> = {
       : [value: Options[K]]
   ) => Partial<Options> & Pick<Options, K>;
 };
+
+type OptionsBuilder<Result, Options extends object> = Builder<
+  Result,
+  OptionHelpers<Options, OptionKeys<Options>>
+>;
+
+/**
+ * Define a lazy operation with setters derived from a schema of optional fields.
+ * Options are validated before each execution, including calls from JavaScript.
+ */
+export function defineQuery<
+  Fields extends Record<string, R.Optional>,
+  Args extends unknown[],
+  Result,
+>(
+  run: (options: R.Static<R.Object<Fields>>, ...args: Args) => Promise<Result>,
+  schema: R.Object<Fields>,
+): (...args: Args) => OptionsBuilder<Result, R.Static<R.Object<Fields>>> {
+  const validator = schema.exact();
+  const validate = (
+    options: Record<string, unknown>,
+  ): R.Static<R.Object<Fields>> => {
+    const result = validator.inspect(options, { parse: false });
+    if (!result.success) throw new R.ValidationError(result);
+    return result.value;
+  };
+
+  // A base query has no options, so all schema fields must be optional.
+  validate({});
+  const keys = Reflect.ownKeys(schema.fields).map((key) => {
+    if (
+      typeof key !== "string" ||
+      !key ||
+      key.charAt(0) !== key.charAt(0).toLowerCase()
+    ) {
+      throw new TypeError(
+        "Query options must have lower-camel-case string keys",
+      );
+    }
+    return key;
+  });
+
+  return (...args) => {
+    const build = (
+      options: Record<string, unknown>,
+    ): OptionsBuilder<Result, R.Static<R.Object<Fields>>> => {
+      const execute = async (): Promise<Result> =>
+        run(validate(options), ...args);
+      const query: PromiseLike<Result> = {
+        then: (onfulfilled, onrejected) =>
+          execute().then(onfulfilled, onrejected),
+      };
+
+      const setters = Object.fromEntries(
+        keys.map((key) => [
+          `with${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+          (
+            value?: unknown,
+          ): OptionsBuilder<Result, R.Static<R.Object<Fields>>> => {
+            const next = { ...options, [key]: value };
+            if (value === undefined) delete next[key];
+            return build(next);
+          },
+        ]),
+      );
+
+      return Object.assign(query, setters) as OptionsBuilder<
+        Result,
+        R.Static<R.Object<Fields>>
+      >;
+    };
+
+    return build({});
+  };
+}
 
 /** Generate immutable setters for selected, lower-camel-case option keys. */
 export function optionHelpers<Options extends object>(): <
