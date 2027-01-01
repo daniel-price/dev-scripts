@@ -24,7 +24,7 @@ import {
   seedPeople,
   uniqueTableName,
 } from "./test-support/table-fixtures";
-import { update } from "./update";
+import { update, updateBuilder } from "./update";
 
 describe("Sql.update", () => {
   let env: PgTestEnvironment;
@@ -53,9 +53,14 @@ describe("Sql.update", () => {
   });
 
   it("applies a targeted update with a WHERE clause", async () => {
-    await update(env.client, table, { name: "name_1_updated" }).withWheres({
-      id: 1,
-    });
+    await update(
+      env.client,
+      table,
+      { name: "name_1_updated" },
+      {
+        wheres: { id: 1 },
+      },
+    );
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
@@ -73,7 +78,9 @@ describe("Sql.update", () => {
   });
 
   it("sends null through as a bind parameter", async () => {
-    await update(env.client, table, { name: null }).withWheres({ id: 1 });
+    await updateBuilder(env.client, table, { name: null }).withWheres({
+      id: 1,
+    });
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
@@ -81,11 +88,9 @@ describe("Sql.update", () => {
     ]);
     expectParamStatements(statements, [[null, 1]]);
 
-    const result = await select(
-      env.client,
-      table,
-      personNullableNameRuntype,
-    ).withWheres({ id: 1 });
+    const result = await select(env.client, table, personNullableNameRuntype, {
+      wheres: { id: 1 },
+    });
 
     expect(result.records).toEqual([{ id: 1, name: null, age: 10 }]);
   });
@@ -93,13 +98,15 @@ describe("Sql.update", () => {
   it("binds long strings without truncation or escaping", async () => {
     const longValue = "test-long-value.example.invalid";
 
-    await update(env.client, table, { name: longValue }).withWheres({ id: 1 });
+    await updateBuilder(env.client, table, { name: longValue }).withWheres({
+      id: 1,
+    });
 
     expectParamStatements(env.flushStatements(), [[longValue, 1]]);
   });
 
   it("exposes builder methods with correct types", () => {
-    const q = update(env.client, table, { name: "name_1_updated" });
+    const q = updateBuilder(env.client, table, { name: "name_1_updated" });
 
     // Type-only checks: this function is never called.
     const _typechecks = (): void => {
@@ -122,7 +129,7 @@ describe("Sql.update", () => {
       void q.notARealMethod();
 
       // @ts-expect-error - update requires a set object
-      void update(env.client, table);
+      void updateBuilder(env.client, table);
     };
 
     void _typechecks;

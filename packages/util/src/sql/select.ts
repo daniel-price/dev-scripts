@@ -15,13 +15,13 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-export const select = defineQuery(selectInternal);
+export const selectBuilder = defineQuery(select);
 
-async function selectInternal<T>(
-  options: CommonOptions,
+export async function select<T>(
   client: SQL,
   table: string,
   runtype: R.Runtype.Core<T>,
+  options: CommonOptions = {},
 ): Promise<SelectResult<T>> {
   const rawResult: unknown = await client`
 SELECT *

@@ -7,7 +7,7 @@ import {
   it,
 } from "bun:test";
 
-import { insert } from "./insert";
+import { insert, insertBuilder } from "./insert";
 import {
   expectParamStatements,
   expectSqlStatements,
@@ -56,10 +56,22 @@ describe("Sql.insert", () => {
 
   it("supports a chained table prefix", async () => {
     const bare = table.slice("insert_".length);
-    await insert(env.client, bare, [
+    await insertBuilder(env.client, bare, [
       { id: 1, name: "name_1", age: 10 },
     ]).withTablePrefix("insert");
 
+    const statements = env.flushStatements();
+    expectSqlStatements(statements, [
+      `INSERT INTO "${table}" ("id", "name", "age") VALUES($1, $2, $3)`,
+    ]);
+    expectParamStatements(statements, [[1, "name_1", 10]]);
+  });
+
+  it("accepts a direct options object", async () => {
+    const bare = table.slice("insert_".length);
+    await insert(env.client, bare, [{ id: 1, name: "name_1", age: 10 }], {
+      tablePrefix: "insert",
+    });
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
       `INSERT INTO "${table}" ("id", "name", "age") VALUES($1, $2, $3)`,
@@ -69,9 +81,11 @@ describe("Sql.insert", () => {
 
   it("preserves the explicit generic with chained options", async () => {
     const bare = table.slice("insert_".length);
-    await insert<{ id: number; name: string; age: number }>(env.client, bare, [
-      { id: 1, name: "name_1", age: 10 },
-    ]).withTablePrefix("insert");
+    await insertBuilder<{ id: number; name: string; age: number }>(
+      env.client,
+      bare,
+      [{ id: 1, name: "name_1", age: 10 }],
+    ).withTablePrefix("insert");
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
@@ -81,15 +95,17 @@ describe("Sql.insert", () => {
 
     const _typechecks = (): void => {
       // @ts-expect-error items must match the explicit generic argument
-      void insert<{ id: number }>(env.client, table, [{ id: "1" }]);
-      // @ts-expect-error old positional options are no longer supported
-      void insert(env.client, table, [{ id: 1 }], { tablePrefix: "insert" });
+      void insertBuilder<{ id: number }>(env.client, table, [{ id: "1" }]);
+      // @ts-expect-error builders take options only through chained setters
+      void insertBuilder(env.client, table, [{ id: 1 }], {
+        tablePrefix: "insert",
+      });
     };
     void _typechecks;
   });
 
   it("parameterizes a multi-row insert with one flat bind param list", async () => {
-    await insert(env.client, table, [
+    await insertBuilder(env.client, table, [
       { id: 3, name: "name_3", age: 30 },
       { id: 4, name: "name_4", age: 40 },
     ]);

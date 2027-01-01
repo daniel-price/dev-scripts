@@ -7,13 +7,13 @@ import {
   CommonOptions,
 } from "./util";
 
-export const update = defineQuery(updateInternal);
+export const updateBuilder = defineQuery(update);
 
-async function updateInternal(
-  options: CommonOptions,
+export async function update(
   client: SQL,
   table: string,
   set: Record<string, unknown>,
+  options: CommonOptions = {},
 ): Promise<void> {
   const setClause = Object.entries(set)
     .map(([key, value]) => sql`${sql(key)} = ${value}`)

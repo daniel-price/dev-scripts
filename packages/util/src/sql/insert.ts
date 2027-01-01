@@ -1,13 +1,13 @@
 import { defineQuery } from "../query-builder";
 import { prefixedTableName, SQL, sql, CommonOptions } from "./util";
 
-export const insert = defineQuery(insertInternal);
+export const insertBuilder = defineQuery(insert);
 
-async function insertInternal<T>(
-  options: CommonOptions,
+export async function insert<T>(
   client: SQL,
   table: string,
   items: Array<T>,
+  options: CommonOptions = {},
 ): Promise<void> {
   await client`
 INSERT INTO ${sql(prefixedTableName(table, options))}

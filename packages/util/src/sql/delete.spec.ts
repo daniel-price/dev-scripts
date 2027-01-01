@@ -8,7 +8,7 @@ import {
   it,
 } from "bun:test";
 
-import { deleteAll } from "./delete";
+import { deleteAll, deleteAllBuilder } from "./delete";
 import { select } from "./select";
 import {
   expectParamStatements,
@@ -53,7 +53,7 @@ describe("Sql.deleteAll", () => {
   });
 
   it("removes matching rows when a WHERE clause is provided", async () => {
-    await deleteAll(env.client, table).withWheres({ name: "name_1" });
+    await deleteAll(env.client, table, { wheres: { name: "name_1" } });
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [
@@ -68,17 +68,19 @@ describe("Sql.deleteAll", () => {
 
   it("combines multiple chained helpers", async () => {
     const bare = table.slice("delete_".length);
-    await deleteAll(env.client, bare).withTablePrefix("delete").withWheres({
-      id: 2,
-    });
+    await deleteAllBuilder(env.client, bare)
+      .withTablePrefix("delete")
+      .withWheres({
+        id: 2,
+      });
 
     const statements = env.flushStatements();
     expectSqlStatements(statements, [`DELETE FROM "${table}" WHERE "id" = $1`]);
     expectParamStatements(statements, [[2]]);
 
     const _typechecks = (): void => {
-      // @ts-expect-error old positional options are no longer supported
-      void deleteAll(env.client, table, { wheres: { id: 2 } });
+      // @ts-expect-error builders take options only through chained setters
+      void deleteAllBuilder(env.client, table, { wheres: { id: 2 } });
     };
     void _typechecks;
   });

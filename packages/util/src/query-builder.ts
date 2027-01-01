@@ -81,9 +81,17 @@ type OptionsBuilder<Result, Options extends object> = Builder<
   OptionHelpers<Partial<Options>, OptionKeys<Partial<Options>>>
 >;
 
+// A final options argument can only be appended safely after a fixed tuple.
+type FixedArgs<Args extends unknown[]> = number extends Args["length"]
+  ? never
+  : Args extends Required<Args>
+    ? Args
+    : never;
+
 /**
- * Define a lazy operation with setters derived from its options parameter.
- * The options must be optional because the base query starts with no options.
+ * Define a lazy operation with setters derived from its final options parameter.
+ * Positional arguments must be required and fixed-length; otherwise the
+ * returned builder is not callable. The options must have no required fields.
  * Setter names and values are checked by TypeScript, not at runtime.
  */
 export function defineQuery<
@@ -91,15 +99,15 @@ export function defineQuery<
   Args extends unknown[],
   Result,
 >(
-  run: (options: Partial<Options>, ...args: Args) => Promise<Result>,
-): (...args: Args) => OptionsBuilder<Result, Options> {
-  return (...args) => {
+  run: (...args: [...Args, options: Partial<Options>]) => Promise<Result>,
+): (...args: FixedArgs<Args>) => OptionsBuilder<Result, Options> {
+  return (...args: Args) => {
     const build = (
       options: Partial<Options>,
     ): OptionsBuilder<Result, Options> => {
       const query: PromiseLike<Result> = {
         then: (onfulfilled, onrejected) =>
-          run(options, ...args).then(onfulfilled, onrejected),
+          run(...args, options).then(onfulfilled, onrejected),
       };
 
       return new Proxy(query, {

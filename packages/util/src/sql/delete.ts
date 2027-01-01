@@ -8,12 +8,12 @@ import {
   CommonOptions,
 } from "./util";
 
-export const deleteAll = defineQuery(deleteAllInternal);
+export const deleteAllBuilder = defineQuery(deleteAll);
 
-async function deleteAllInternal(
-  options: CommonOptions,
+export async function deleteAll(
   client: SQL,
   table: string,
+  options: CommonOptions = {},
 ): Promise<void> {
   const res = await client`
 DELETE FROM ${sql(prefixedTableName(table, options))}

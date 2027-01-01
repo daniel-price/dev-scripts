@@ -94,28 +94,28 @@ type RangeOptions = { range?: [number, number] };
 type ReadOptions = LimitOptions & RangeOptions;
 
 describe("defineQuery", () => {
-  it("forwards arguments lazily, including optional and rest arguments", async () => {
+  it("forwards fixed positional arguments lazily", async () => {
     let calls = 0;
     const read = defineQuery(
       async (
-        options: LimitOptions,
-        prefix: string = "default",
-        ...items: string[]
+        prefix: string,
+        items: string[],
+        options: LimitOptions = {},
       ): Promise<string[]> => {
         calls++;
         return [prefix, ...items.slice(0, options.limit)];
       },
     );
-    const query = read("prefix", "a", "b").withLimit(1);
+    const query = read("prefix", ["a", "b"]).withLimit(1);
     expect(calls).toBe(0);
     expect(await query).toEqual(["prefix", "a"]);
-    expect(await read()).toEqual(["default"]);
+    expect(await read("default", [])).toEqual(["default"]);
     expect(calls).toBe(2);
   });
 
   it("preserves generic argument and result relationships", async () => {
     const direct = defineQuery(
-      async <T>(_options: ReadOptions, item: T): Promise<T> => item,
+      async <T>(item: T, _options: ReadOptions = {}): Promise<T> => item,
     );
 
     const text: string = await direct("a").withLimit(3);
@@ -137,7 +137,7 @@ describe("defineQuery", () => {
 
   it("derives only the options declared by each operation", async () => {
     const count = defineQuery(
-      async (options: LimitOptions, values: string[]): Promise<number> => {
+      async (values: string[], options: LimitOptions = {}): Promise<number> => {
         const _typechecks = (): void => {
           // @ts-expect-error options infer only selected keys
           void options.range;
@@ -148,9 +148,9 @@ describe("defineQuery", () => {
     );
     const range = defineQuery(
       async (
-        options: RangeOptions,
         start: number,
         end: number,
+        options: RangeOptions = {},
       ): Promise<{ start: number; end: number; range?: [number, number] }> => ({
         start,
         end,
@@ -176,7 +176,7 @@ describe("defineQuery", () => {
   it("infers generic results while preserving lazy, independent chains", async () => {
     let calls = 0;
     const read = defineQuery(
-      async <T>(options: LimitOptions, items: T[]): Promise<T[]> => {
+      async <T>(items: T[], options: LimitOptions = {}): Promise<T[]> => {
         calls++;
         return items.slice(0, options.limit);
       },
@@ -212,12 +212,37 @@ describe("defineQuery", () => {
     void _typechecks;
   });
 
+  it("does not allow optional or variadic positional arguments", () => {
+    const _typechecks = (): void => {
+      const optional = defineQuery(
+        async (
+          prefix: string = "default",
+          options: LimitOptions = {},
+        ): Promise<string> => prefix + (options.limit ?? ""),
+      );
+      // @ts-expect-error optional positional arguments make the builder uncallable
+      void optional();
+      // @ts-expect-error optional positional arguments are unsupported even when supplied
+      void optional("prefix");
+      const variadic = defineQuery(
+        async (
+          ...args: [...items: string[], options: LimitOptions]
+        ): Promise<number> => args.length,
+      );
+      // @ts-expect-error variadic positional arguments make the builder uncallable
+      void variadic("a", "b");
+    };
+    void _typechecks;
+  });
+
   it("propagates errors and supports then", async () => {
     const error = new Error("operation failed");
-    const read = defineQuery(async (options: LimitOptions): Promise<number> => {
-      if (options.limit === 0) throw error;
-      return options.limit ?? 2;
-    });
+    const read = defineQuery(
+      async (options: LimitOptions = {}): Promise<number> => {
+        if (options.limit === 0) throw error;
+        return options.limit ?? 2;
+      },
+    );
     expect(await read().then((value) => value * 2)).toBe(4);
     await expect(Promise.resolve(read().withLimit(0))).rejects.toBe(error);
     expect(
@@ -229,7 +254,7 @@ describe("defineQuery", () => {
 
   it("generates dynamic setters without runtime option metadata", async () => {
     const read = defineQuery(
-      async (options: LimitOptions): Promise<LimitOptions> => options,
+      async (options: LimitOptions = {}): Promise<LimitOptions> => options,
     );
     const base = read();
     expect(Object.keys(base)).not.toContain("withLimit");
@@ -288,8 +313,8 @@ describe("defineQuery positional objects", () => {
   it("does not interpret positional objects as options", async () => {
     const read = defineQuery(
       async <T>(
-        options: ReadOptions,
         item: T,
+        options: ReadOptions = {},
       ): Promise<{ item: T; options: ReadOptions }> => ({ item, options }),
     );
     const item = { limit: 99 };
