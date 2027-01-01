@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   buildQuery,
   defineQuery,
+  defineScopedQuery,
   ExtractOptions,
   optionHelpers,
 } from "./query-builder";
@@ -165,6 +166,50 @@ describe("defineQuery", () => {
       void count(["a"]).withRange(1, 2);
       // @ts-expect-error range exposes only its declared helper
       void range(3, 4).withLimit(1);
+    };
+    void _typechecks;
+  });
+});
+
+describe("defineScopedQuery", () => {
+  it("infers options and generic results while preserving lazy, independent chains", async () => {
+    let calls = 0;
+    const read = defineScopedQuery(
+      { withLimit: helpers.withLimit },
+      (options) =>
+        async <T>(items: T[]): Promise<T[]> => {
+          calls++;
+          const _typechecks = (): void => {
+            // @ts-expect-error options infer only selected helpers
+            void options.range;
+            // @ts-expect-error limit is not a string
+            const invalid: string = options.limit;
+            void invalid;
+          };
+          void _typechecks;
+          return items.slice(0, options.limit);
+        },
+    );
+    const base = read([1, 2, 3]);
+    const limited = base.withLimit(1);
+    expect(calls).toBe(0);
+
+    const numbers: number[] = await limited;
+    const strings: string[] = await read<string>(["a", "b"]).withLimit(1);
+    expect(numbers).toEqual([1]);
+    expect(strings).toEqual(["a"]);
+    expect(await base).toEqual([1, 2, 3]);
+    expect(await limited.withLimit(2)).toEqual([1, 2]);
+    expect(calls).toBe(4);
+
+    const _typechecks = (): void => {
+      // @ts-expect-error result is a number array, not string array
+      const invalid: PromiseLike<string[]> = base;
+      void invalid;
+      // @ts-expect-error explicit generic argument must match
+      void read<string>([1]);
+      // @ts-expect-error only selected helpers are available
+      void base.withRange(1, 2);
     };
     void _typechecks;
   });

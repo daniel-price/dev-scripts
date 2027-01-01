@@ -20,6 +20,7 @@ import {
 import {
   createPersonTable,
   dropTable,
+  Person,
   personRuntype,
   seedPeople,
   uniqueTableName,
@@ -129,6 +130,9 @@ describe("Sql.select", () => {
     // Type-only checks: this function is never called.
     const _typechecks = (): void => {
       // Valid usage
+      void select<Person>(env.client, table, personRuntype);
+      // @ts-expect-error the runtype must match the explicit generic argument
+      void select<string>(env.client, table, personRuntype);
       void q.withWheres({ id: 1 });
       void q.withWheres({ id: 1, name: "x" });
       void q.withTablePrefix("p");

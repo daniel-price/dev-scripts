@@ -70,6 +70,21 @@ export function defineQuery<
   return (...args) => buildQuery((options) => run(options, ...args), helpers);
 }
 
+/** Define a lazy operation whose generic implementation closes over inferred options. */
+export function defineScopedQuery<
+  const Helpers extends HelpersMap,
+  Args extends unknown[],
+  Result,
+>(
+  helpers: Helpers & { then?: never },
+  makeRun: (
+    options: NoInfer<ExtractOptions<Helpers>>,
+  ) => (...args: Args) => Promise<Result>,
+): (...args: Args) => Builder<Result, Helpers> {
+  return (...args) =>
+    buildQuery((options) => makeRun(options)(...args), helpers);
+}
+
 type OptionKeys<Options> = {
   [K in keyof Options & string]: K extends ""
     ? never

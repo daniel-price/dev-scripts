@@ -91,6 +91,10 @@ Mix generated helpers with custom `withOptionName` functions that return a new
 options object containing `optionName`. Optional option fields can be cleared
 by calling their generated setter without an argument.
 
+For generic implementations, `defineScopedQuery(helpers, options => run)`
+also infers options without an annotation. The generic function returned by
+the outer callback closes over those options, as used by SQL `select`.
+
 Use `defineQuery(helpers, run)` for a standalone operation and
 `buildQuery(run, helpers, initialOptions)` when you already have bound
 positional arguments.
