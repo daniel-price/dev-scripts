@@ -5,8 +5,7 @@ import {
   prefixedTableName,
   SQL,
   sql,
-  withTablePrefix,
-  withWheres,
+  CommonOptions,
 } from "./util";
 
 type SelectResult<T> = {
@@ -16,48 +15,47 @@ type SelectResult<T> = {
   lastInsertRowid: number | null;
 };
 
-export const select = defineQuery(
-  { withTablePrefix, withWheres },
-  (options) =>
-    async <T>(
-      client: SQL,
-      table: string,
-      runtype: R.Runtype.Core<T>,
-    ): Promise<SelectResult<T>> => {
-      const rawResult: unknown = await client`
+export const select = defineQuery(selectInternal);
+
+async function selectInternal<T>(
+  options: CommonOptions,
+  client: SQL,
+  table: string,
+  runtype: R.Runtype.Core<T>,
+): Promise<SelectResult<T>> {
+  const rawResult: unknown = await client`
 SELECT *
 FROM ${sql(prefixedTableName(table, options))}
 ${constructWhere(options.wheres)}
 `;
 
-      const isExpectedShape =
-        rawResult &&
-        Array.isArray(rawResult) &&
-        "count" in rawResult &&
-        "affectedRows" in rawResult &&
-        "lastInsertRowid" in rawResult;
+  const isExpectedShape =
+    rawResult &&
+    Array.isArray(rawResult) &&
+    "count" in rawResult &&
+    "affectedRows" in rawResult &&
+    "lastInsertRowid" in rawResult;
 
-      if (!isExpectedShape) {
-        throw new Error(`Unexpected result shape from database query`, {
-          cause: rawResult,
-        });
-      }
+  if (!isExpectedShape) {
+    throw new Error(`Unexpected result shape from database query`, {
+      cause: rawResult,
+    });
+  }
 
-      const result = {
-        records: Array.from(rawResult),
-        count: rawResult.count,
-        affectedRows: rawResult.affectedRows,
-        lastInsertRowid: rawResult.lastInsertRowid,
-      };
+  const result = {
+    records: Array.from(rawResult),
+    count: rawResult.count,
+    affectedRows: rawResult.affectedRows,
+    lastInsertRowid: rawResult.lastInsertRowid,
+  };
 
-      return R.assertType(
-        R.Object({
-          records: R.Array(runtype),
-          count: R.Number,
-          affectedRows: R.Nullable(R.Number),
-          lastInsertRowid: R.Nullable(R.Number),
-        }),
-        result,
-      );
-    },
-);
+  return R.assertType(
+    R.Object({
+      records: R.Array(runtype),
+      count: R.Number,
+      affectedRows: R.Nullable(R.Number),
+      lastInsertRowid: R.Nullable(R.Number),
+    }),
+    result,
+  );
+}
