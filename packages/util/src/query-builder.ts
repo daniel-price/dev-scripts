@@ -1,14 +1,18 @@
+import { Prettify } from "./types";
+
 type HelpersMap = Record<string, (...args: never[]) => unknown>;
 
-type Builder<Result, Helpers> = PromiseLike<Result> & {
-  [K in keyof Helpers]: Helpers[K] extends (
-    options: never,
-    ...args: infer Args
-  ) => unknown
-    ? (...args: Args) => Builder<Result, Helpers>
-    : never;
-};
-export type ExtractOptions<T> = {
+type Builder<Result, Helpers> = Prettify<
+  PromiseLike<Result> & {
+    [K in keyof Helpers]: Helpers[K] extends (
+      options: never,
+      ...args: infer Args
+    ) => unknown
+      ? (...args: Args) => Builder<Result, Helpers>
+      : never;
+  }
+>;
+export type ExtractOptions<T> = Prettify<{
   [
     K in keyof T as K extends `with${infer Name}` ? Uncapitalize<Name> : never
   ]?: T[K] extends (...args: never[]) => infer R
@@ -16,7 +20,7 @@ export type ExtractOptions<T> = {
       ? R[Uncapitalize<K extends `with${infer Name}` ? Name : never> & keyof R]
       : never
     : never;
-};
+}>;
 
 /**
  * Builds a lazy, awaitable operation with chainable option helpers.
